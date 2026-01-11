@@ -1,0 +1,35 @@
+# =====================
+# AI / ML generated files
+# =====================
+*.npy
+*.pkl
+*.pt
+*.pth
+*.bin
+*.joblib
+
+# =====================
+# Large data files
+# =====================
+*.csv
+*.json
+*.db
+
+# =====================
+# Embeddings / vectors
+# =====================
+*embedding*
+*vector*
+.env
+# =====================
+# Cache / temp
+# =====================
+__pycache__/
+*.log
+*.pyc 
+
+
+# =====================
+# Specific folder
+# =====================
+backend/cart_mangement/

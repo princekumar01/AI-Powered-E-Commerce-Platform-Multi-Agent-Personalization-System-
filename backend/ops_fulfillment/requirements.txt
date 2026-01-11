@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+psycopg2-binary
+python-dotenv
+langgraph
+langchain
+openai
+python-dateutil
+pytest
+pytest-asyncio
