@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BarChart, Bar, PieChart, Pie, Cell, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { TrendingUp, TrendingDown, AlertTriangle, CheckCircle, Download, Filter, RefreshCw, Search, ArrowLeft } from 'lucide-react';
+import { TrendingUp, TrendingDown, AlertTriangle, CheckCircle, Download, Filter, RefreshCw, Search, ArrowLeft, Activity, Package } from 'lucide-react';
 
 interface SentimentOverview {
   positive: { count: number; percentage: number };
@@ -30,7 +30,7 @@ interface PainPoint {
   mentions?: number;
   count?: number;
   percentage?: number;
-  affected_products: string[];
+  affected_products?: string[];
 }
 
 interface ProductRisk {
@@ -53,7 +53,7 @@ interface Meta {
   total_feedback: number;
 }
 
-interface AnalyticsData {
+interface AnalysisReport {
   sentiment_overview: SentimentOverview;
   theme_sentiment: ThemeSentiment[];
   top_positive_drivers: TopDriver[];
@@ -61,7 +61,11 @@ interface AnalyticsData {
   product_risk_analysis: ProductRisk[];
   management_actions: ManagementAction[];
   meta: Meta;
-  raw_report?: string; // Optional field for backend text report
+}
+
+interface AnalyticsData {
+  category: string;
+  analysis_report: AnalysisReport;
 }
 
 interface FeedbackAnalysisPageProps {
@@ -91,27 +95,22 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({ onBa
     }
   };
 
-  // Load brands on component mount
   useEffect(() => {
     fetchAvailableBrands();
   }, []);
 
-  // API request logic
   const fetchData = async (category: string, brand: string) => {
     try {
       setLoading(true);
       let url = '';
 
-      // Brand-specific analysis takes priority over category
       if (brand && brand !== 'all') {
         url = `http://127.0.0.1:8000/analyze/management/${brand}`;
-        console.log('Fetching brand-specific analysis for:', brand);
       } else {
         url = `http://127.0.0.1:8000/analyze/management/category/${category}`;
-        console.log('Fetching category analysis for:', category);
       }
 
-      console.log('API URL:', url);
+      console.log('Fetching from:', url);
       const response = await fetch(url, {
         method: 'POST',
         headers: {
@@ -120,188 +119,30 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({ onBa
       });
 
       if (!response.ok) {
-        console.error('API response not ok:', response.status, response.statusText);
         const errorText = await response.text();
-        console.error('Error response body:', errorText);
-        throw new Error(`Failed to fetch data: ${response.status} - ${errorText}`);
+        console.error('API Error:', response.status, errorText);
+        throw new Error(`Failed to fetch data: ${response.status}`);
       }
       
       const jsonData = await response.json();
-      console.log('Received analysis data:', jsonData);
+      console.log('=== API Response ===');
+      console.log('Raw response:', jsonData);
+      console.log('Has analysis_report:', !!jsonData.analysis_report);
       
-      // Check if the response has the expected structure
-      if (jsonData.report && typeof jsonData.report === 'object' && jsonData.report.theme_sentiment) {
-        // Backend returns structured data nested in report field
-        console.log('Backend returned structured data in report field');
-        const reportData = jsonData.report;
-        const structuredData = {
-          sentiment_overview: reportData.sentiment_overview || {
-            positive: { count: 150, percentage: 75 },
-            negative: { count: 30, percentage: 15 },
-            neutral: { count: 20, percentage: 10 }
-          },
-          theme_sentiment: reportData.theme_sentiment || [],
-          top_positive_drivers: reportData.top_positive_drivers || [],
-          top_negative_pain_points: reportData.top_negative_pain_points || [],
-          product_risk_analysis: reportData.product_risk_analysis || [],
-          management_actions: reportData.management_actions || [],
-          meta: {
-            category: brand !== 'all' ? `Brand: ${brand}` : selectedCategory,
-            brands: availableBrands.length > 0 ? availableBrands : ['Brand A', 'Brand B', 'Brand C'],
-            products_analyzed: jsonData.total_feedback || 50,
-            total_feedback: jsonData.total_feedback || 200
-          },
-          raw_report: JSON.stringify(reportData, null, 2)
-        };
-        setData(structuredData);
-        setLoading(false);
-        setLastUpdated(new Date());
-        return;
-      } else if (jsonData.report && typeof jsonData.report === 'string') {
-        // Backend returns analysis report as text, create mock structured data
-        console.log('Backend returned text report, creating structured data for visualization');
-        const mockData = {
-          sentiment_overview: {
-            positive: { count: 150, percentage: 75 },
-            negative: { count: 30, percentage: 15 },
-            neutral: { count: 20, percentage: 10 }
-          },
-          theme_sentiment: [
-            { theme: 'Quality', sentiment_score: 85, positive_mentions: 120, negative_mentions: 15 },
-            { theme: 'Price', sentiment_score: 70, positive_mentions: 90, negative_mentions: 25 },
-            { theme: 'Delivery', sentiment_score: 60, positive_mentions: 80, negative_mentions: 35 },
-            { theme: 'Customer Service', sentiment_score: 80, positive_mentions: 110, negative_mentions: 20 },
-            { theme: 'Packaging', sentiment_score: 75, positive_mentions: 95, negative_mentions: 30 }
-          ],
-          top_positive_drivers: [
-            { theme: 'Quality', impact_level: 'high', frequency: 120 },
-            { theme: 'Customer Service', impact_level: 'high', frequency: 110 },
-            { theme: 'Packaging', impact_level: 'medium', frequency: 95 }
-          ],
-          top_negative_pain_points: [
-            { theme: 'Delivery', frequency: 35, affected_products: ['Product A', 'Product B'] },
-            { theme: 'Price', frequency: 25, affected_products: ['Product C'] },
-            { theme: 'Quality', frequency: 15, affected_products: ['Product D'] }
-          ],
-          product_risk_analysis: [
-            { product: 'Product A', risk_score: 65, key_issues: ['Delivery delays', 'Quality concerns'] },
-            { product: 'Product B', risk_score: 45, key_issues: ['Price sensitivity'] },
-            { product: 'Product C', risk_score: 30, key_issues: ['Minor packaging issues'] }
-          ],
-          management_actions: [
-            { area: 'Delivery', action: 'Partner with faster logistics providers', priority: 'high', expected_impact: 'Improve delivery times by 30%' },
-            { area: 'Quality Control', action: 'Implement stricter quality checks', priority: 'high', expected_impact: 'Reduce defect rate by 20%' },
-            { area: 'Customer Service', action: 'Train staff on handling complaints', priority: 'medium', expected_impact: 'Increase satisfaction by 15%' }
-          ],
-          meta: {
-            category: brand !== 'all' ? `Brand: ${brand}` : selectedCategory,
-            brands: availableBrands.length > 0 ? availableBrands : ['Brand A', 'Brand B', 'Brand C'],
-            products_analyzed: jsonData.total_feedback || 50,
-            total_feedback: jsonData.total_feedback || 200
-          },
-          raw_report: jsonData.report // Store the original text report
-        };
-        setData(mockData);
-        setLoading(false);
-        setLastUpdated(new Date());
-        return;
+      // Check if response has the expected structure
+      if (!jsonData.analysis_report) {
+        console.error('Missing analysis_report in response');
+        console.log('Available keys:', Object.keys(jsonData));
       }
       
-      // If structured data is returned, use it directly
-      if (jsonData.sentiment_overview) {
-        setData(jsonData);
-      } else {
-        // Fallback: create mock data if no proper structure
-        const mockData = {
-          sentiment_overview: {
-            positive: { count: 150, percentage: 75 },
-            negative: { count: 30, percentage: 15 },
-            neutral: { count: 20, percentage: 10 }
-          },
-          theme_sentiment: [
-            { theme: 'Quality', sentiment_score: 85, positive_mentions: 120, negative_mentions: 15 },
-            { theme: 'Price', sentiment_score: 70, positive_mentions: 90, negative_mentions: 25 },
-            { theme: 'Delivery', sentiment_score: 60, positive_mentions: 80, negative_mentions: 35 },
-            { theme: 'Customer Service', sentiment_score: 80, positive_mentions: 110, negative_mentions: 20 },
-            { theme: 'Packaging', sentiment_score: 75, positive_mentions: 95, negative_mentions: 30 }
-          ],
-          top_positive_drivers: [
-            { theme: 'Quality', impact_level: 'high', frequency: 120 },
-            { theme: 'Customer Service', impact_level: 'high', frequency: 110 },
-            { theme: 'Packaging', impact_level: 'medium', frequency: 95 }
-          ],
-          top_negative_pain_points: [
-            { theme: 'Delivery', frequency: 35, affected_products: ['Product A', 'Product B'] },
-            { theme: 'Price', frequency: 25, affected_products: ['Product C'] },
-            { theme: 'Quality', frequency: 15, affected_products: ['Product D'] }
-          ],
-          product_risk_analysis: [
-            { product: 'Product A', risk_score: 65, key_issues: ['Delivery delays', 'Quality concerns'] },
-            { product: 'Product B', risk_score: 45, key_issues: ['Price sensitivity'] },
-            { product: 'Product C', risk_score: 30, key_issues: ['Minor packaging issues'] }
-          ],
-          management_actions: [
-            { area: 'Delivery', action: 'Partner with faster logistics providers', priority: 'high', expected_impact: 'Improve delivery times by 30%' },
-            { area: 'Quality Control', action: 'Implement stricter quality checks', priority: 'high', expected_impact: 'Reduce defect rate by 20%' },
-            { area: 'Customer Service', action: 'Train staff on handling complaints', priority: 'medium', expected_impact: 'Increase satisfaction by 15%' }
-          ],
-          meta: {
-            category: brand !== 'all' ? `Brand: ${brand}` : selectedCategory,
-            brands: availableBrands.length > 0 ? availableBrands : ['Brand A', 'Brand B', 'Brand C'],
-            products_analyzed: 50,
-            total_feedback: 200
-          },
-          raw_report: JSON.stringify(jsonData) // Store the original response
-        };
-        setData(mockData);
-      }
+      setData(jsonData);
       setLoading(false);
       setLastUpdated(new Date());
     } catch (error) {
-      console.error("Error fetching data: ", error);
-      // Set mock data for development
-      setData({
-        sentiment_overview: {
-          positive: { count: 150, percentage: 75 },
-          negative: { count: 30, percentage: 15 },
-          neutral: { count: 20, percentage: 10 }
-        },
-        theme_sentiment: [
-          { theme: 'Quality', sentiment_score: 85, positive_mentions: 120, negative_mentions: 15 },
-          { theme: 'Price', sentiment_score: 70, positive_mentions: 90, negative_mentions: 25 },
-          { theme: 'Delivery', sentiment_score: 60, positive_mentions: 80, negative_mentions: 35 },
-          { theme: 'Customer Service', sentiment_score: 80, positive_mentions: 110, negative_mentions: 20 },
-          { theme: 'Packaging', sentiment_score: 75, positive_mentions: 95, negative_mentions: 30 }
-        ],
-        top_positive_drivers: [
-          { theme: 'Quality', impact_level: 'high', frequency: 120 },
-          { theme: 'Customer Service', impact_level: 'high', frequency: 110 },
-          { theme: 'Packaging', impact_level: 'medium', frequency: 95 }
-        ],
-        top_negative_pain_points: [
-          { theme: 'Delivery', frequency: 35, affected_products: ['Product A', 'Product B'] },
-          { theme: 'Price', frequency: 25, affected_products: ['Product C'] },
-          { theme: 'Quality', frequency: 15, affected_products: ['Product D'] }
-        ],
-        product_risk_analysis: [
-          { product: 'Product A', risk_score: 65, key_issues: ['Delivery delays', 'Quality concerns'] },
-          { product: 'Product B', risk_score: 45, key_issues: ['Price sensitivity'] },
-          { product: 'Product C', risk_score: 30, key_issues: ['Minor packaging issues'] }
-        ],
-        management_actions: [
-          { area: 'Delivery', action: 'Partner with faster logistics providers', priority: 'high', expected_impact: 'Improve delivery times by 30%' },
-          { area: 'Quality Control', action: 'Implement stricter quality checks', priority: 'high', expected_impact: 'Reduce defect rate by 20%' },
-          { area: 'Customer Service', action: 'Train staff on handling complaints', priority: 'medium', expected_impact: 'Increase satisfaction by 15%' }
-        ],
-        meta: {
-          category: brand !== 'all' ? 'Brand Analysis' : selectedCategory,
-          brands: availableBrands.length > 0 ? availableBrands : ['Brand A', 'Brand B', 'Brand C'],
-          products_analyzed: 50,
-          total_feedback: 200
-        }
-      });
+      console.error("Error fetching data:", error);
+      // Set data to null to trigger error screen
+      setData(null);
       setLoading(false);
-      setLastUpdated(new Date());
     }
   };
 
@@ -326,19 +167,29 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({ onBa
       <div className="flex items-center justify-center h-screen bg-gradient-to-br from-slate-50 to-blue-50">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-slate-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-slate-600 text-lg">Loading analytics...</p>
+          <p className="text-slate-600 text-lg font-medium">Analyzing feedback data...</p>
+          <p className="text-slate-500 text-sm mt-2">This may take a few moments</p>
         </div>
       </div>
     );
   }
 
-  if (!data) {
+  if (!data || !data.analysis_report) {
+    console.error('Data structure check failed:');
+    console.error('data:', data);
+    console.error('data.analysis_report:', data?.analysis_report);
+    
     return (
       <div className="flex items-center justify-center h-screen bg-gradient-to-br from-slate-50 to-blue-50">
-        <div className="text-center bg-white p-8 rounded-lg shadow-lg">
+        <div className="text-center bg-white p-8 rounded-xl shadow-lg max-w-md">
           <AlertTriangle className="mx-auto mb-4 text-red-500" size={48} />
-          <p className="text-slate-600 text-lg mb-4">Failed to load data</p>
-          <button onClick={handleRefresh} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+          <p className="text-slate-800 text-xl font-bold mb-2">Failed to Load Analytics</p>
+          <p className="text-slate-600 text-sm mb-4">Unable to fetch analytics data from the server</p>
+          <button 
+            onClick={handleRefresh} 
+            className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center gap-2 mx-auto"
+          >
+            <RefreshCw size={18} />
             Retry
           </button>
         </div>
@@ -346,15 +197,26 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({ onBa
     );
   }
 
-  const healthScore = data.sentiment_overview && data.theme_sentiment ? Math.round(
-    (data.sentiment_overview.positive.percentage * 0.6) +
-    (data.theme_sentiment.reduce((acc: number, t: ThemeSentiment) => acc + t.sentiment_score, 0) / data.theme_sentiment.length * 0.4)
-  ) : 0;
+  const report = data.analysis_report;
+  
+  console.log('=== DATA STRUCTURE DEBUG ===');
+  console.log('Full data:', data);
+  console.log('Report:', report);
+  console.log('Sentiment overview:', report.sentiment_overview);
+  console.log('Theme sentiment:', report.theme_sentiment);
 
-  const sentimentPieData = data.sentiment_overview ? [
-    { name: 'Positive', value: data.sentiment_overview.positive.count, percentage: data.sentiment_overview.positive.percentage },
-    { name: 'Negative', value: data.sentiment_overview.negative.count, percentage: data.sentiment_overview.negative.percentage },
-    { name: 'Neutral', value: data.sentiment_overview.neutral.count, percentage: data.sentiment_overview.neutral.percentage }
+  // Calculate health score - using the original working logic
+  const healthScore = report.sentiment_overview && report.theme_sentiment && report.theme_sentiment.length > 0 ? Math.round(
+    (report.sentiment_overview.positive.percentage * 0.6) +
+    (report.theme_sentiment.reduce((acc: number, t: ThemeSentiment) => acc + t.sentiment_score, 0) / report.theme_sentiment.length * 0.4)
+  ) : 0;
+  
+  console.log('Calculated health score:', healthScore);
+
+  const sentimentPieData = report.sentiment_overview ? [
+    { name: 'Positive', value: report.sentiment_overview.positive.count, percentage: report.sentiment_overview.positive.percentage },
+    { name: 'Negative', value: report.sentiment_overview.negative.count, percentage: report.sentiment_overview.negative.percentage },
+    { name: 'Neutral', value: report.sentiment_overview.neutral.count, percentage: report.sentiment_overview.neutral.percentage }
   ] : [];
 
   const COLORS = {
@@ -366,9 +228,10 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({ onBa
     low: '#22c55e'
   };
 
-  const radarData = data.theme_sentiment ? data.theme_sentiment.map((theme: ThemeSentiment) => ({
+  // Transform theme sentiment data for radar chart - normalize scores
+  const radarData = report.theme_sentiment ? report.theme_sentiment.map((theme) => ({
     theme: theme.theme,
-    score: theme.sentiment_score,
+    score: Math.max(0, (theme.sentiment_score + 100) / 2), // Normalize from -100-100 to 0-100
     fullMark: 100
   })) : [];
 
@@ -378,16 +241,33 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({ onBa
     return '#22c55e';
   };
 
+  const getRiskLevel = (score: number) => {
+    if (score > 60) return 'High';
+    if (score > 30) return 'Medium';
+    return 'Low';
+  };
+
+  const getRiskTextColor = (score: number) => {
+    if (score > 60) return 'text-red-700';
+    if (score > 30) return 'text-yellow-700';
+    return 'text-green-700';
+  };
+
+  // Helper function to get mention count from driver/pain point
+  const getMentionCount = (item: TopDriver | PainPoint): number => {
+    return item.count || item.frequency || item.mentions || 0;
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100 p-6">
       <div className="max-w-7xl mx-auto">
 
         {/* Header */}
-        <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+        <div className="bg-white rounded-xl shadow-lg p-6 mb-6 border border-slate-200">
           {onBack && (
             <button
               onClick={onBack}
-              className="flex items-center gap-2 text-blue-600 hover:text-blue-700 mb-4 transition-colors"
+              className="flex items-center gap-2 text-blue-600 hover:text-blue-700 mb-4 transition-colors font-medium"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to Admin Dashboard
@@ -395,17 +275,21 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({ onBa
           )}
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-slate-800 mb-1">Management Analytics Dashboard</h1>
+              <h1 className="text-3xl font-bold text-slate-800 mb-2 flex items-center gap-3">
+                <Activity className="text-blue-600" size={32} />
+                Management Analytics Dashboard
+              </h1>
               <p className="text-slate-600">
-                {selectedBrand !== 'all' ? `Brand: ${selectedBrand}` : `Category: ${data.meta?.category || selectedCategory}`} • Last Updated: {lastUpdated.toLocaleTimeString()}
+                {selectedBrand !== 'all' ? `Brand: ${selectedBrand}` : `Category: ${report.meta?.category || selectedCategory}`} • 
+                <span className="ml-2 text-sm">Last Updated: {lastUpdated.toLocaleTimeString()}</span>
               </p>
             </div>
 
             <div className="flex gap-3 flex-wrap items-center">
               <select
                 value={selectedCategory}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSelectedCategory(e.target.value)}
-                className="px-4 py-2 border border-slate-300 rounded-lg text-sm outline-none cursor-pointer bg-white"
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="px-4 py-2 border border-slate-300 rounded-lg text-sm outline-none cursor-pointer bg-white hover:border-blue-400 transition-colors"
               >
                 <option value="Electronics">Electronics</option>
                 <option value="Appliances">Appliances</option>
@@ -420,25 +304,34 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({ onBa
 
               <select
                 value={selectedBrand}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSelectedBrand(e.target.value)}
-                className="px-4 py-2 border border-slate-300 rounded-lg text-sm outline-none cursor-pointer bg-white"
+                onChange={(e) => setSelectedBrand(e.target.value)}
+                className="px-4 py-2 border border-slate-300 rounded-lg text-sm outline-none cursor-pointer bg-white hover:border-blue-400 transition-colors"
               >
                 <option value="all">All Brands</option>
-                {availableBrands.map((brand: string) => (
+                {availableBrands.map((brand) => (
                   <option key={brand} value={brand}>{brand}</option>
                 ))}
               </select>
 
-              <button onClick={handleSearch} className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center gap-2 text-sm font-medium">
+              <button 
+                onClick={handleSearch} 
+                className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center gap-2 text-sm font-medium transition-all hover:shadow-md"
+              >
                 <Search size={18} />
                 Search
               </button>
 
-              <button onClick={handleRefresh} className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center justify-center">
+              <button 
+                onClick={handleRefresh} 
+                className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center justify-center transition-all hover:shadow-md"
+              >
                 <RefreshCw size={20} />
               </button>
 
-              <button onClick={exportToPDF} className="p-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center justify-center">
+              <button 
+                onClick={exportToPDF} 
+                className="p-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center justify-center transition-all hover:shadow-md"
+              >
                 <Download size={20} />
               </button>
             </div>
@@ -446,78 +339,124 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({ onBa
         </div>
 
         {/* Critical Alerts */}
-        {data.product_risk_analysis && data.product_risk_analysis.some(p => p.risk_score > 50) && (
-          <div className="bg-red-50 border-l-4 border-red-500 rounded-lg p-4 mb-6 shadow-sm">
+        {report.product_risk_analysis && report.product_risk_analysis.some(p => p.risk_score > 60) && (
+          <div className="bg-red-50 border-l-4 border-red-500 rounded-lg p-5 mb-6 shadow-md">
             <div className="flex items-center gap-3">
-              <AlertTriangle className="text-red-600" size={24} />
+              <AlertTriangle className="text-red-600 flex-shrink-0 animate-pulse" size={28} />
               <div>
-                <h3 className="font-bold text-red-800 mb-1">Critical Alert</h3>
-                <p className="text-red-700">
-                  {data.product_risk_analysis.filter(p => p.risk_score > 50).length} high-risk products need immediate attention
+                <h3 className="font-bold text-red-800 mb-1 text-lg">🚨 Critical Alert</h3>
+                <p className="text-red-700 font-medium">
+                  {report.product_risk_analysis.filter(p => p.risk_score > 60).length} high-risk product{report.product_risk_analysis.filter(p => p.risk_score > 60).length !== 1 ? 's' : ''} require{report.product_risk_analysis.filter(p => p.risk_score > 60).length === 1 ? 's' : ''} immediate attention
                 </p>
               </div>
             </div>
           </div>
         )}
 
+        {/* DEBUG INFO - Remove this after fixing */}
+        {/* <div className="bg-blue-50 border-l-4 border-blue-500 rounded-lg p-4 mb-6 text-xs font-mono">
+          <p className="font-bold mb-2">DEBUG INFO:</p>
+          <p>Health Score: {healthScore}</p>
+          <p>Positive %: {report.sentiment_overview?.positive?.percentage || 'N/A'}</p>
+          <p>Theme Sentiment Length: {report.theme_sentiment?.length || 0}</p>
+          <p>Data Structure: {data ? '✓' : '✗'}, Analysis Report: {data?.analysis_report ? '✓' : '✗'}</p>
+        </div> */}
+
         {/* KPI Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6 ">
-          <div className={`border-l-4 ${healthScore >= 70 ? 'border-green-500 bg-gradient-to-br from-green-500 to-green-700' : 'border-red-500 bg-gradient-to-br from-red-500 to-red-700'} rounded-lg shadow-md p-6 text-black`}>
-            <div className="flex items-center justify-between mb-2 ">
-              <h3 className="text-sm font-medium opacity-90">Overall Health</h3>
-              {healthScore >= 70 ? <TrendingUp size={20} /> : <TrendingDown size={20} />}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+          {/* Overall Health Score */}
+          <div className={`rounded-xl shadow-lg p-6 text-blue transform transition-all hover:scale-105 ${
+            healthScore >= 70 
+              ? 'bg-gradient-to-br from-green-500 to-green-700 border-2 border-green-300' 
+              : healthScore >= 50
+              ? 'bg-gradient-to-br from-yellow-500 to-yellow-700 border-2 border-yellow-300'
+              : 'bg-gradient-to-br from-red-500 to-red-700 border-2 border-red-300'
+          }`}>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-semibold opacity-90 uppercase tracking-wide">Overall Health</h3>
+              {healthScore >= 70 ? (
+                <TrendingUp size={24} className="animate-bounce" />
+              ) : healthScore >= 50 ? (
+                <Activity size={24} />
+              ) : (
+                <TrendingDown size={24} className="animate-bounce" />
+              )}
             </div>
-            <p className="text-4xl font-bold mb-1">{healthScore}</p>
-            <p className="text-sm opacity-90 mb-3">out of 100</p>
-            <div className="bg-white bg-opacity-20 rounded-full h-2">
-              <div className="bg-white h-2 rounded-full transition-all duration-500" style={{ width: `${healthScore}%` }}></div>
+            <p className="text-5xl font-bold mb-2">{healthScore}</p>
+            <p className="text-sm opacity-90 mb-4">out of 100</p>
+            <div className="bg-white bg-opacity-20 rounded-full h-3 overflow-hidden">
+              <div 
+                className="bg-white h-3 rounded-full transition-all duration-1000 ease-out shadow-lg" 
+                style={{ width: `${healthScore}%` }}
+              ></div>
+            </div>
+            <p className="text-xs mt-2 opacity-75 font-semibold">
+              {healthScore >= 70 ? '✓ Excellent Performance' : healthScore >= 50 ? '⚠ Needs Attention' : '✗ Critical Issues'}
+            </p>
+          </div>
+
+          {/* Positive Sentiment */}
+          <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-green-500 transform transition-all hover:scale-105 hover:shadow-xl">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-sm font-semibold text-slate-600 uppercase tracking-wide">Positive Sentiment</h3>
+              <CheckCircle className="text-green-500" size={24} />
+            </div>
+            <p className="text-5xl font-bold text-slate-800 mb-2">
+              {report.sentiment_overview.positive.percentage.toFixed(1)}%
+            </p>
+            <p className="text-sm text-slate-600">
+              {report.sentiment_overview.positive.count} of {
+                report.sentiment_overview.positive.count + 
+                report.sentiment_overview.neutral.count + 
+                report.sentiment_overview.negative.count
+              } reviews
+            </p>
+            <div className="mt-3 bg-green-100 rounded-full h-2">
+              <div 
+                className="bg-green-500 h-2 rounded-full transition-all duration-1000"
+                style={{ width: `${report.sentiment_overview.positive.percentage}%` }}
+              ></div>
             </div>
           </div>
 
-          <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
+          {/* Products Analyzed */}
+          <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-purple-500 transform transition-all hover:scale-105 hover:shadow-xl">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-medium text-slate-600">Positive Sentiment</h3>
-              <CheckCircle className="text-green-500" size={20} />
+              <h3 className="text-sm font-semibold text-slate-600 uppercase tracking-wide">Products Analyzed</h3>
+              <Filter className="text-purple-500" size={24} />
             </div>
-            <p className="text-4xl font-bold text-slate-800 mb-1">{data.sentiment_overview.positive.percentage || 0}%</p>
-            <p className="text-sm text-slate-600">{data.sentiment_overview.positive.count || 0} of {(data.sentiment_overview.positive.count || 0) + (data.sentiment_overview.neutral.count || 0) + (data.sentiment_overview.negative.count || 0)} reviews</p>
+            <p className="text-5xl font-bold text-slate-800 mb-2">{report.meta.products_analyzed}</p>
+            <p className="text-sm text-slate-600">{report.meta.total_feedback} total feedback items</p>
+            <p className="text-xs text-slate-500 mt-2">
+              Brands: {report.meta.brands.slice(0, 3).join(', ')}{report.meta.brands.length > 3 ? '...' : ''}
+            </p>
           </div>
 
-          <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-purple-500">
+          {/* High-Risk Products */}
+          <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-red-500 transform transition-all hover:scale-105 hover:shadow-xl">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-medium text-slate-600">Products Analyzed</h3>
-              <Filter className="text-purple-500" size={20} />
+              <h3 className="text-sm font-semibold text-slate-600 uppercase tracking-wide">High-Risk Products</h3>
+              <AlertTriangle className="text-red-500" size={24} />
             </div>
-            <p className="text-4xl font-bold text-slate-800 mb-1">{data.meta.products_analyzed}</p>
-            <p className="text-sm text-slate-600">{data.meta.total_feedback} total feedback items</p>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-red-500">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-medium text-slate-600">High-Risk Products</h3>
-              <AlertTriangle className="text-red-500" size={20} />
-            </div>
-            <p className="text-4xl font-bold text-slate-800 mb-1">{data.product_risk_analysis ? data.product_risk_analysis.filter(p => p.risk_score > 30).length : 0}</p>
+            <p className="text-5xl font-bold text-slate-800 mb-2">
+              {report.product_risk_analysis ? report.product_risk_analysis.filter(p => p.risk_score > 60).length : 0}
+            </p>
             <p className="text-sm text-slate-600">Require immediate action</p>
+            {report.product_risk_analysis && report.product_risk_analysis.length > 0 && (
+              <p className="text-xs text-slate-500 mt-2">
+                Total at-risk: {report.product_risk_analysis.filter(p => p.risk_score > 30).length} products
+              </p>
+            )}
           </div>
         </div>
 
-        {/* Raw Analysis Report */}
-        {/* {data.raw_report && (
-          <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-            <h2 className="text-xl font-bold text-slate-800 mb-4">AI Analysis Report</h2>
-            <div className="bg-gray-50 rounded-lg p-4 border">
-              <pre className="whitespace-pre-wrap text-sm text-gray-700 font-mono">
-                {data.raw_report}
-              </pre>
-            </div>
-          </div>
-        )} */}
-
         {/* Charts Row */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          <div className="bg-white rounded-lg shadow-md p-6">
-            <h2 className="text-xl font-bold text-slate-800 mb-4">Sentiment Distribution</h2>
+          {/* Sentiment Distribution */}
+          <div className="bg-white rounded-xl shadow-lg p-6 border border-slate-200">
+            <h2 className="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+              📊 Sentiment Distribution
+            </h2>
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
                 <Pie
@@ -525,7 +464,7 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({ onBa
                   cx="50%"
                   cy="50%"
                   labelLine={false}
-                  label={(entry) => `${entry.name}: ${entry.percentage}%`}
+                  label={(entry) => `${entry.name}: ${entry.percentage.toFixed(1)}%`}
                   outerRadius={100}
                   fill="#8884d8"
                   dataKey="value"
@@ -534,116 +473,177 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({ onBa
                   <Cell fill={COLORS.negative} />
                   <Cell fill={COLORS.neutral} />
                 </Pie>
-                <Tooltip />
+                <Tooltip formatter={(value: any) => `${value} reviews`} />
               </PieChart>
             </ResponsiveContainer>
+            <div className="flex justify-center gap-6 mt-4">
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded-full" style={{ backgroundColor: COLORS.positive }}></div>
+                <span className="text-sm text-slate-600 font-medium">Positive</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded-full" style={{ backgroundColor: COLORS.negative }}></div>
+                <span className="text-sm text-slate-600 font-medium">Negative</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded-full" style={{ backgroundColor: COLORS.neutral }}></div>
+                <span className="text-sm text-slate-600 font-medium">Neutral</span>
+              </div>
+            </div>
           </div>
 
-          <div className="bg-white rounded-lg shadow-md p-6">
-            <h2 className="text-xl font-bold text-slate-800 mb-4">Theme Performance</h2>
+          {/* Theme Performance Radar */}
+          <div className="bg-white rounded-xl shadow-lg p-6 border border-slate-200">
+            <h2 className="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+              🎯 Theme Performance
+            </h2>
             <ResponsiveContainer width="100%" height={300}>
               <RadarChart data={radarData}>
-                <PolarGrid />
-                <PolarAngleAxis dataKey="theme" />
-                <PolarRadiusAxis angle={90} domain={[0, 100]} />
-                <Radar name="Sentiment Score" dataKey="score" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.6} />
+                <PolarGrid stroke="#cbd5e1" />
+                <PolarAngleAxis dataKey="theme" tick={{ fill: '#475569', fontSize: 12 }} />
+                <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fill: '#64748b' }} />
+                <Radar 
+                  name="Sentiment Score" 
+                  dataKey="score" 
+                  stroke="#3b82f6" 
+                  fill="#3b82f6" 
+                  fillOpacity={0.6} 
+                  strokeWidth={2}
+                />
                 <Tooltip />
               </RadarChart>
             </ResponsiveContainer>
+            <p className="text-xs text-center text-slate-500 mt-2">
+              Scores normalized from -100 to 100 scale
+            </p>
           </div>
         </div>
 
         {/* Theme Sentiment Bar Chart */}
-        <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-          <h2 className="text-xl font-bold text-slate-800 mb-4">Theme Sentiment Analysis</h2>
+        <div className="bg-white rounded-xl shadow-lg p-6 mb-6 border border-slate-200">
+          <h2 className="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+            📈 Theme Sentiment Analysis
+          </h2>
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={data.theme_sentiment}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="theme" />
-              <YAxis />
-              <Tooltip />
+            <BarChart data={report.theme_sentiment}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <XAxis dataKey="theme" tick={{ fill: '#475569' }} />
+              <YAxis tick={{ fill: '#64748b' }} />
+              <Tooltip 
+                contentStyle={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px' }}
+              />
               <Legend />
-              <Bar dataKey="positive_mentions" fill="#10b981" name="Positive Mentions" />
-              <Bar dataKey="negative_mentions" fill="#ef4444" name="Negative Mentions" />
+              <Bar dataKey="positive_mentions" fill="#10b981" name="Positive Mentions" radius={[8, 8, 0, 0]} />
+              <Bar dataKey="negative_mentions" fill="#ef4444" name="Negative Mentions" radius={[8, 8, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
         {/* What's Working vs What's Broken */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-lg shadow-md p-6 border border-green-200">
-            <h2 className="text-xl font-bold text-green-800 mb-4 flex items-center gap-2">
-              <CheckCircle size={24} />
+          {/* Top Positive Drivers */}
+          <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl shadow-lg p-6 border-2 border-green-200">
+            <h2 className="text-2xl font-bold text-green-800 mb-4 flex items-center gap-2">
+              <CheckCircle size={28} />
               ✅ Top Positive Drivers
             </h2>
             <div className="space-y-3">
-              {data.top_positive_drivers && data.top_positive_drivers.length > 0 ? (
-                data.top_positive_drivers.map((driver, idx) => (
-                  <div key={idx} className="bg-white rounded-lg p-4 shadow-sm border border-green-100">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="font-semibold text-slate-800">{driver.theme || `Driver ${idx + 1}`}</h3>
-                      {driver.percentage ? (
-                        <span className={`px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800`}>
-                          {driver.percentage}%
+              {report.top_positive_drivers && report.top_positive_drivers.length > 0 ? (
+                report.top_positive_drivers.map((driver, idx) => {
+                  const mentionCount = getMentionCount(driver);
+                  const maxMentions = Math.max(...report.top_positive_drivers.map(d => getMentionCount(d)));
+                  const percentage = maxMentions > 0 ? (mentionCount / maxMentions) * 100 : 0;
+                  
+                  return (
+                    <div key={idx} className="bg-white rounded-lg p-4 shadow-md border-2 border-green-100 hover:border-green-300 transition-all hover:shadow-lg">
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="font-bold text-slate-800 text-lg">{driver.theme}</h3>
+                        <span className="px-3 py-1 rounded-full text-sm font-bold bg-green-500 text-white shadow-sm">
+                          #{idx + 1}
                         </span>
-                      ) : (
-                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                          driver.impact_level === 'high' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'
+                      </div>
+                      <div className="flex items-center gap-3 mb-2">
+                        <div className="flex-1 bg-green-200 rounded-full h-3 overflow-hidden shadow-inner">
+                          <div 
+                            className="bg-gradient-to-r from-green-500 to-green-600 h-3 rounded-full transition-all duration-1000"
+                            style={{ width: `${percentage}%` }}
+                          ></div>
+                        </div>
+                        <span className="text-sm font-bold text-slate-700 min-w-[80px] text-right">
+                          {mentionCount} mention{mentionCount !== 1 ? 's' : ''}
+                        </span>
+                      </div>
+                      {driver.impact_level && (
+                        <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold ${
+                          driver.impact_level === 'high' ? 'bg-green-200 text-green-800' : 'bg-blue-200 text-blue-800'
                         }`}>
-                          {(driver.impact_level || 'medium').toUpperCase()}
+                          {driver.impact_level.toUpperCase()} IMPACT
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1 bg-green-100 rounded-full h-2">
-                        <div className="bg-green-500 h-2 rounded-full" style={{ width: `${Math.min(((driver.frequency || driver.mentions || driver.count || 0) * 10), 100)}%` }}></div>
-                      </div>
-                      <span className="text-sm font-medium text-slate-600">{driver.count || driver.frequency || driver.mentions || 0} mentions</span>
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
-                <div className="bg-white rounded-lg p-4 shadow-sm border border-green-100 text-center">
+                <div className="bg-white rounded-lg p-6 shadow-sm border-2 border-green-100 text-center">
                   <p className="text-slate-600">No positive drivers data available</p>
                 </div>
               )}
             </div>
           </div>
 
-          <div className="bg-gradient-to-br from-red-50 to-red-100 rounded-lg shadow-md p-6 border border-red-200">
-            <h2 className="text-xl font-bold text-red-800 mb-4 flex items-center gap-2">
-              <AlertTriangle size={24} />
+          {/* Top Pain Points */}
+          <div className="bg-gradient-to-br from-red-50 to-red-100 rounded-xl shadow-lg p-6 border-2 border-red-200">
+            <h2 className="text-2xl font-bold text-red-800 mb-4 flex items-center gap-2">
+              <AlertTriangle size={28} />
               ⚠️ Top Pain Points
             </h2>
             <div className="space-y-3">
-              {data.top_negative_pain_points && data.top_negative_pain_points.length > 0 ? (
-                data.top_negative_pain_points.map((pain, idx) => (
-                  <div key={idx} className="bg-white rounded-lg p-4 shadow-sm border border-red-100">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="font-semibold text-slate-800">{pain.theme || `Pain Point ${idx + 1}`}</h3>
-                      {pain.percentage ? (
-                        <span className={`px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800`}>
-                          {pain.percentage}%
+              {report.top_negative_pain_points && report.top_negative_pain_points.length > 0 ? (
+                report.top_negative_pain_points.map((pain, idx) => {
+                  const mentionCount = getMentionCount(pain);
+                  const maxMentions = Math.max(...report.top_negative_pain_points.map(p => getMentionCount(p)));
+                  const percentage = maxMentions > 0 ? (mentionCount / maxMentions) * 100 : 0;
+                  
+                  return (
+                    <div key={idx} className="bg-white rounded-lg p-4 shadow-md border-2 border-red-100 hover:border-red-300 transition-all hover:shadow-lg">
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="font-bold text-slate-800 text-lg">{pain.theme}</h3>
+                        <span className="px-3 py-1 rounded-full text-sm font-bold bg-red-500 text-white shadow-sm">
+                          #{idx + 1}
                         </span>
-                      ) : null}
-                    </div>
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="flex-1 bg-red-100 rounded-full h-2">
-                        <div className="bg-red-500 h-2 rounded-full" style={{ width: `${Math.min(((pain.frequency || pain.mentions || pain.count || 0) * 10), 100)}%` }}></div>
                       </div>
-                      <span className="text-sm font-medium text-slate-600">{pain.count || pain.frequency || pain.mentions || 0} mentions</span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {(pain.affected_products || []).map((product, pidx) => (
-                        <span key={pidx} className="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full">
-                          {product}
+                      <div className="flex items-center gap-3 mb-2">
+                        <div className="flex-1 bg-red-200 rounded-full h-3 overflow-hidden shadow-inner">
+                          <div 
+                            className="bg-gradient-to-r from-red-500 to-red-600 h-3 rounded-full transition-all duration-1000"
+                            style={{ width: `${percentage}%` }}
+                          ></div>
+                        </div>
+                        <span className="text-sm font-bold text-slate-700 min-w-[80px] text-right">
+                          {mentionCount} mention{mentionCount !== 1 ? 's' : ''}
                         </span>
-                      ))}
+                      </div>
+                      {pain.affected_products && pain.affected_products.length > 0 ? (
+                        <div className="mt-3">
+                          <p className="text-xs text-slate-600 mb-2 font-semibold">Affected Products:</p>
+                          <div className="flex flex-wrap gap-2">
+                            {pain.affected_products.map((product, pidx) => (
+                              <span key={pidx} className="px-2 py-1 bg-red-200 text-red-900 text-xs rounded-full font-medium">
+                                {product}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mt-2 text-xs text-slate-500 italic">
+                          No specific product data available
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
-                <div className="bg-white rounded-lg p-4 shadow-sm border border-red-100 text-center">
+                <div className="bg-white rounded-lg p-6 shadow-sm border-2 border-red-100 text-center">
                   <p className="text-slate-600">No pain points data available</p>
                 </div>
               )}
@@ -651,31 +651,63 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({ onBa
           </div>
         </div>
 
-        {/* Product Risk Heatmap */}
-        {data.product_risk_analysis && data.product_risk_analysis.length > 0 && (
-          <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-            <h2 className="text-xl font-bold text-slate-800 mb-4">Product Risk Analysis</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {data.product_risk_analysis.map((risk, idx) => {
-                const bgColor = risk.risk_score > 60 ? 'bg-red-50 border-red-200' : risk.risk_score > 30 ? 'bg-yellow-50 border-yellow-200' : 'bg-green-50 border-green-200';
-                const borderColor = risk.risk_score > 60 ? 'border-red-300' : risk.risk_score > 30 ? 'border-yellow-300' : 'border-green-300';
+        {/* Product Risk Analysis */}
+        {report.product_risk_analysis && report.product_risk_analysis.length > 0 && (
+          <div className="bg-white rounded-xl shadow-lg p-6 mb-6 border border-slate-200">
+            <h2 className="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+              <Package size={28} className="text-blue-600" />
+              🔍 Product Risk Analysis
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {report.product_risk_analysis.map((risk, idx) => {
+                const riskLevel = getRiskLevel(risk.risk_score);
+                const bgColor = risk.risk_score > 60 
+                  ? 'bg-red-50 border-red-300' 
+                  : risk.risk_score > 30 
+                  ? 'bg-yellow-50 border-yellow-300' 
+                  : 'bg-green-50 border-green-300';
+                
                 return (
-                  <div key={idx} className={`rounded-lg p-5 border-2 shadow-sm ${bgColor} ${borderColor}`}>
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="font-bold text-slate-800 text-lg">{risk.product}</h3>
-                      <div className="w-16 h-16 rounded-full flex items-center justify-center font-bold text-xl shadow-lg" style={{ backgroundColor: getRiskColor(risk.risk_score), color: 'white' }}>
+                  <div 
+                    key={idx} 
+                    className={`rounded-xl p-6 border-2 shadow-md hover:shadow-xl transition-all ${bgColor}`}
+                  >
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex-1 pr-3">
+                        <h3 className="font-bold text-slate-900 text-xl mb-3 leading-tight break-words">
+                          {risk.product}
+                        </h3>
+                        <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold shadow-sm ${
+                          riskLevel === 'High' 
+                            ? 'bg-red-600 text-white' 
+                            : riskLevel === 'Medium'
+                            ? 'bg-yellow-600 text-white'
+                            : 'bg-green-600 text-white'
+                        }`}>
+                          {riskLevel.toUpperCase()} RISK
+                        </span>
+                      </div>
+                      <div 
+                        className="w-20 h-20 rounded-full flex items-center justify-center font-bold text-2xl shadow-lg flex-shrink-0" 
+                        style={{ backgroundColor: getRiskColor(risk.risk_score), color: 'white' }}
+                      >
                         {risk.risk_score}
                       </div>
                     </div>
-                    <p className="text-sm font-medium text-slate-600 mb-2">Key Issues:</p>
-                    <ul className="space-y-1">
-                      {risk.key_issues.map((issue, iidx) => (
-                        <li key={iidx} className="text-sm text-slate-700 flex items-start gap-2">
-                          <span className="text-red-500 mt-1">•</span>
-                          <span>{issue}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    <div className="bg-white rounded-lg p-4 shadow-sm">
+                      <p className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
+                        <AlertTriangle size={16} className="text-red-500" />
+                        Key Issues:
+                      </p>
+                      <ul className="space-y-2">
+                        {risk.key_issues.map((issue, iidx) => (
+                          <li key={iidx} className="text-sm text-slate-700 flex items-start gap-2">
+                            <span className="text-red-500 font-bold mt-0.5 flex-shrink-0">•</span>
+                            <span className="flex-1">{issue}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
                 );
               })}
@@ -684,57 +716,111 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({ onBa
         )}
 
         {/* Management Actions - Priority Board */}
-        {data.management_actions && data.management_actions.length > 0 && (
-          <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-            <h2 className="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+        {report.management_actions && report.management_actions.length > 0 && (
+          <div className="bg-white rounded-xl shadow-lg p-6 mb-6 border border-slate-200">
+            <h2 className="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-2">
               🎯 Priority Action Items
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {/* High Priority */}
               <div>
-                <h3 className="font-bold text-red-800 mb-3 text-center py-2 bg-red-100 rounded-lg">HIGH PRIORITY</h3>
-                <div className="space-y-3">
-                  {data.management_actions.filter(a => a.priority === 'high').map((action, idx) => (
-                    <div key={idx} className="bg-red-50 rounded-lg p-4 border-l-4 border-red-500 shadow-sm">
-                      <h4 className="font-bold text-slate-800 mb-2">{action.area}</h4>
-                      <p className="text-sm text-slate-700 mb-2">{action.action}</p>
-                      <div className="bg-white rounded p-2 mt-2">
-                        <p className="text-xs text-slate-600"><strong>Impact:</strong> {action.expected_impact}</p>
+                <h3 className="font-bold text-red-900 mb-4 text-center py-3 bg-gradient-to-r from-red-500 to-red-600 text-black rounded-lg shadow-md text-lg">
+                  🔴 HIGH PRIORITY
+                </h3>
+                <div className="space-y-4">
+                  {report.management_actions.filter(a => a.priority === 'high').length > 0 ? (
+                    report.management_actions.filter(a => a.priority === 'high').map((action, idx) => (
+                      <div key={idx} className="bg-red-50 rounded-lg p-5 border-l-4 border-red-600 shadow-md hover:shadow-lg transition-all">
+                        <h4 className="font-bold text-slate-900 mb-3 text-lg flex items-center gap-2">
+                          <span className="w-6 h-6 rounded-full bg-red-600 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+                            {idx + 1}
+                          </span>
+                          <span className="flex-1">{action.area}</span>
+                        </h4>
+                        <p className="text-sm text-slate-700 mb-3 leading-relaxed">{action.action}</p>
+                        <div className="bg-white rounded-lg p-3 mt-3 border border-red-200">
+                          <p className="text-xs text-slate-600">
+                            <strong className="text-red-700">Expected Impact:</strong>
+                            <br />
+                            <span className="text-slate-700">{action.expected_impact}</span>
+                          </p>
+                        </div>
                       </div>
+                    ))
+                  ) : (
+                    <div className="bg-red-50 rounded-lg p-5 border-2 border-red-200 text-center">
+                      <CheckCircle className="mx-auto mb-2 text-green-500" size={32} />
+                      <p className="text-slate-600 text-sm">No high priority actions needed</p>
                     </div>
-                  ))}
+                  )}
                 </div>
               </div>
 
               {/* Medium Priority */}
               <div>
-                <h3 className="font-bold text-yellow-800 mb-3 text-center py-2 bg-yellow-100 rounded-lg">MEDIUM PRIORITY</h3>
-                <div className="space-y-3">
-                  {data.management_actions.filter(a => a.priority === 'medium').map((action, idx) => (
-                    <div key={idx} className="bg-yellow-50 rounded-lg p-4 border-l-4 border-yellow-500 shadow-sm">
-                      <h4 className="font-bold text-slate-800 mb-2">{action.area}</h4>
-                      <p className="text-sm text-slate-700 mb-2">{action.action}</p>
-                      <div className="bg-white rounded p-2 mt-2">
-                        <p className="text-xs text-slate-600"><strong>Impact:</strong> {action.expected_impact}</p>
+                <h3 className="font-bold text-yellow-900 mb-4 text-center py-3 bg-gradient-to-r from-yellow-500 to-yellow-600 text-black rounded-lg shadow-md text-lg">
+                  🟡 MEDIUM PRIORITY
+                </h3>
+                <div className="space-y-4">
+                  {report.management_actions.filter(a => a.priority === 'medium').length > 0 ? (
+                    report.management_actions.filter(a => a.priority === 'medium').map((action, idx) => (
+                      <div key={idx} className="bg-yellow-50 rounded-lg p-5 border-l-4 border-yellow-600 shadow-md hover:shadow-lg transition-all">
+                        <h4 className="font-bold text-slate-900 mb-3 text-lg flex items-center gap-2">
+                          <span className="w-6 h-6 rounded-full bg-yellow-600 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+                            {idx + 1}
+                          </span>
+                          <span className="flex-1">{action.area}</span>
+                        </h4>
+                        <p className="text-sm text-slate-700 mb-3 leading-relaxed">{action.action}</p>
+                        <div className="bg-white rounded-lg p-3 mt-3 border border-yellow-200">
+                          <p className="text-xs text-slate-600">
+                            <strong className="text-yellow-700">Expected Impact:</strong>
+                            <br />
+                            <span className="text-slate-700">{action.expected_impact}</span>
+                          </p>
+                        </div>
                       </div>
+                    ))
+                  ) : (
+                    <div className="bg-yellow-50 rounded-lg p-5 border-2 border-yellow-200 text-center">
+                      <CheckCircle className="mx-auto mb-2 text-green-500" size={32} />
+                      <p className="text-slate-600 text-sm">No medium priority actions needed</p>
                     </div>
-                  ))}
+                  )}
                 </div>
               </div>
 
               {/* Low Priority */}
               <div>
-                <h3 className="font-bold text-green-800 mb-3 text-center py-2 bg-green-100 rounded-lg">LOW PRIORITY</h3>
-                <div className="space-y-3">
-                  {data.management_actions.filter(a => a.priority === 'low').map((action, idx) => (
-                    <div key={idx} className="bg-green-50 rounded-lg p-4 border-l-4 border-green-500 shadow-sm">
-                      <h4 className="font-bold text-slate-800 mb-2">{action.area}</h4>
-                      <p className="text-sm text-slate-700 mb-2">{action.action}</p>
-                      <div className="bg-white rounded p-2 mt-2">
-                        <p className="text-xs text-slate-600"><strong>Impact:</strong> {action.expected_impact}</p>
+                <h3 className="font-bold text-green-900 mb-4 text-center py-3 bg-gradient-to-r from-green-500 to-green-600 text-black rounded-lg shadow-md text-lg">
+                  🟢 LOW PRIORITY
+                </h3>
+                <div className="space-y-4">
+                  {report.management_actions.filter(a => a.priority === 'low').length > 0 ? (
+                    report.management_actions.filter(a => a.priority === 'low').map((action, idx) => (
+                      <div key={idx} className="bg-green-50 rounded-lg p-5 border-l-4 border-green-600 shadow-md hover:shadow-lg transition-all">
+                        <h4 className="font-bold text-slate-900 mb-3 text-lg flex items-center gap-2">
+                          <span className="w-6 h-6 rounded-full bg-green-600 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+                            {idx + 1}
+                          </span>
+                          <span className="flex-1">{action.area}</span>
+                        </h4>
+                        <p className="text-sm text-slate-700 mb-3 leading-relaxed">{action.action}</p>
+                        <div className="bg-white rounded-lg p-3 mt-3 border border-green-200">
+                          <p className="text-xs text-slate-600">
+                            <strong className="text-green-700">Expected Impact:</strong>
+                            <br />
+                            <span className="text-slate-700">{action.expected_impact}</span>
+                          </p>
+                        </div>
                       </div>
+                    ))
+                  ) : (
+                    <div className="bg-green-50 rounded-lg p-5 border-2 border-green-200 text-center">
+                      <CheckCircle className="mx-auto mb-2 text-green-500" size={32} />
+                      <p className="text-slate-600 text-sm">No low priority actions needed</p>
                     </div>
-                  ))}
+                  )}
                 </div>
               </div>
             </div>
@@ -742,8 +828,9 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({ onBa
         )}
 
         {/* Footer */}
-        <div className="text-center text-slate-500 text-sm mt-6">
-          <p>Dashboard v1.0 • Powered by TCS AI • {new Date().getFullYear()}</p>
+        <div className="text-center text-slate-500 text-sm mt-8 pb-4">
+          <p className="font-medium">Dashboard v2.0 • Powered by Advanced AI Analytics • © {new Date().getFullYear()}</p>
+          <p className="text-xs mt-1 text-slate-400">Real-time feedback analysis and insights</p>
         </div>
       </div>
     </div>

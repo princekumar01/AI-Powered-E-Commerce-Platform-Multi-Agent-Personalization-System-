@@ -2,7 +2,7 @@ import uuid
 from ops_fulfillment.llm import LLMClient
 import logging
 
-logger = logging.getLogger(__name__)
+#logger = logging.getLogger(__name__)
 
 class ShippingAgent:
     def __init__(self):
@@ -56,13 +56,13 @@ class ShippingAgent:
                 prompt
             )
             
-            logger.info(f"📦 SHIPPING AI DECISION: {ai_response}")
+           # logger.info(f"📦 SHIPPING AI DECISION: {ai_response}")
             
             # Parse AI response (in demo mode, return smart defaults)
             return self.parse_shipping_decision(ai_response, shipping_address)
             
         except Exception as e:
-            logger.exception(f"Shipping AI decision failed: {e}")
+            #logger.exception(f"Shipping AI decision failed: {e}")
             return {"carrier": "FedEx", "estimated_days": 4, "shipping_cost": 9.99, "service_type": "Standard"}
     
     def parse_shipping_decision(self, ai_response, shipping_address):

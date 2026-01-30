@@ -13,7 +13,7 @@ except Exception:
     parser = None
     _HAS_DATEUTIL = False
 
-logger = logging.getLogger(__name__)
+#logger = logging.getLogger(__name__)
 
 class ReturnRefundAgent:
     def __init__(self):
@@ -51,13 +51,13 @@ class ReturnRefundAgent:
                 prompt
             )
             
-            logger.info(f"🔄 RETURNS AI DECISION: {ai_response}")
+            #logger.info(f"🔄 RETURNS AI DECISION: {ai_response}")
             
             # Parse AI response (in demo mode, return smart defaults)
             return self.parse_return_decision(ai_response, reason, basic_allowed)
             
         except Exception as e:
-            logger.exception(f"Returns AI decision failed: {e}")
+            #logger.exception(f"Returns AI decision failed: {e}")
             return {
                 "status": "RETURN_ALLOWED" if basic_allowed else "RETURN_BLOCKED",
                 "reason": "Standard policy applied",
@@ -68,7 +68,7 @@ class ReturnRefundAgent:
         """Enhanced return decision logic with comprehensive keyword matching"""
         reason_lower = reason.lower().strip()
         
-        logger.info(f"🔄 PARSING RETURN REASON: '{reason}' | Policy Check: {'PASSED' if basic_allowed else 'FAILED'}")
+        #logger.info(f"🔄 PARSING RETURN REASON: '{reason}' | Policy Check: {'PASSED' if basic_allowed else 'FAILED'}")
         
         # Quality/Defect Issues - Immediate Approval
         quality_keywords = [
@@ -77,7 +77,7 @@ class ReturnRefundAgent:
             "doesn't work", "malfunctioning", "cracked", "torn"
         ]
         if any(keyword in reason_lower for keyword in quality_keywords):
-            logger.info(f"🟢 QUALITY ISSUE DETECTED: Immediate approval")
+           # logger.info(f"🟢 QUALITY ISSUE DETECTED: Immediate approval")
             return {
                 "status": "RETURN_APPROVED",
                 "reason": "Product quality issue - immediate approval",
@@ -94,7 +94,7 @@ class ReturnRefundAgent:
         ]
         if any(keyword in reason_lower for keyword in size_keywords):
             status = "RETURN_APPROVED" if basic_allowed else "RETURN_BLOCKED"
-            logger.info(f"🟡 SIZE/COLOR ISSUE: {status} (Policy: {'Within' if basic_allowed else 'Outside'} 7 days)")
+           # logger.info(f"🟡 SIZE/COLOR ISSUE: {status} (Policy: {'Within' if basic_allowed else 'Outside'} 7 days)")
             return {
                 "status": status,
                 "reason": "Size/color issue - standard policy applies",
@@ -111,7 +111,7 @@ class ReturnRefundAgent:
         ]
         if any(keyword in reason_lower for keyword in preference_keywords):
             status = "RETURN_APPROVED" if basic_allowed else "RETURN_BLOCKED"
-            logger.info(f"🟠 PREFERENCE CHANGE: {status} (Policy: {'Within' if basic_allowed else 'Outside'} 7 days)")
+            #logger.info(f"🟠 PREFERENCE CHANGE: {status} (Policy: {'Within' if basic_allowed else 'Outside'} 7 days)")
             return {
                 "status": status,
                 "reason": "Customer preference - policy dependent",
@@ -126,7 +126,7 @@ class ReturnRefundAgent:
             "my friend", "accident", "spilled", "dropped", "forgot"
         ]
         if any(keyword in reason_lower for keyword in suspicious_keywords):
-            logger.info(f"🔴 SUSPICIOUS REASON: Manual review required")
+            #logger.info(f"🔴 SUSPICIOUS REASON: Manual review required")
             return {
                 "status": "RETURN_REVIEW_REQUIRED",
                 "reason": "Unusual return reason - manual review needed",
@@ -137,7 +137,7 @@ class ReturnRefundAgent:
         
         # Default: Policy-based decision for standard reasons
         status = "RETURN_APPROVED" if basic_allowed else "RETURN_BLOCKED"
-        logger.info(f"⚪ STANDARD REASON: {status} (Policy: {'Within' if basic_allowed else 'Outside'} 7 days)")
+        #logger.info(f"⚪ STANDARD REASON: {status} (Policy: {'Within' if basic_allowed else 'Outside'} 7 days)")
         return {
             "status": status,
             "reason": f"Standard return policy applied - {reason}",

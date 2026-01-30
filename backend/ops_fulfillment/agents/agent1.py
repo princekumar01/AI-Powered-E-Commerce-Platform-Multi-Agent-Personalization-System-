@@ -27,7 +27,7 @@ class FulfillmentRoutingAgent:
         warehouses = order_data.get('warehouses', [])
         order_items = order_data.get('items', [])
         
-        print(f"DEBUG: Analyzing customer location: '{customer_location}'")
+        #print(f"DEBUG: Analyzing customer location: '{customer_location}'")
         
         # Direct location-based recommendation without LLM complexity
         location_lower = customer_location.lower()

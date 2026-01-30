@@ -7,7 +7,8 @@ from langchain_huggingface import HuggingFaceEmbeddings
 # ==========================================================
 
 # Directly assign your Hugging Face API key here
-HF_API_KEY = ""
+HF_API_KEY =""
+#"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"
 
 # You can also load from environment (optional)
 os.environ["HF_TOKEN"] = HF_API_KEY

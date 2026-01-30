@@ -219,12 +219,12 @@ def main():
         ]
         try:
             quote = agent.apply_discounts(cart)
-            print("\n=== STAKEHOLDER DISCOUNTS ===")
-            print(f"Subtotal: ₹{quote.subtotal:.2f}")
-            for line in quote.applied:
-                print(f"- {line['name']}: -₹{line['amount']:.2f}")
-            print(f"Total Discount: -₹{quote.discount_total:.2f}")
-            print(f"Final Total: ₹{quote.final_total:.2f}")
+            # print("\n=== STAKEHOLDER DISCOUNTS ===")
+            # print(f"Subtotal: ₹{quote.subtotal:.2f}")
+            # for line in quote.applied:
+            #     print(f"- {line['name']}: -₹{line['amount']:.2f}")
+            # print(f"Total Discount: -₹{quote.discount_total:.2f}")
+            # print(f"Final Total: ₹{quote.final_total:.2f}")
         finally:
             agent.close()
 

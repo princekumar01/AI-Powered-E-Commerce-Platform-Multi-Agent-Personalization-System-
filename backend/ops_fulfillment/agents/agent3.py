@@ -1,7 +1,7 @@
 from ops_fulfillment.llm import LLMClient
 import logging
 
-logger = logging.getLogger(__name__)
+#logger = logging.getLogger(__name__)
 
 class InventoryTrackingAgent:
     def __init__(self):
@@ -19,7 +19,7 @@ class InventoryTrackingAgent:
                 recommended_qty = inventory_decision.get('recommended_quantity', item['quantity'])
                 product_repo.reduce_stock(product_identifier, recommended_qty)
                 
-                logger.info(f"📊 INVENTORY AI: Reserved {recommended_qty} units of {product_identifier}")
+                #logger.info(f"📊 INVENTORY AI: Reserved {recommended_qty} units of {product_identifier}")
     
     def decide_inventory_strategy(self, item):
         """Use AI to determine optimal inventory allocation strategy"""
@@ -47,13 +47,13 @@ class InventoryTrackingAgent:
                 prompt
             )
             
-            logger.info(f"📊 INVENTORY AI DECISION: {ai_response}")
+           ## logger.info(f"📊 INVENTORY AI DECISION: {ai_response}")
             
             # Parse AI response (in demo mode, return smart defaults)
             return self.parse_inventory_decision(ai_response, item)
             
         except Exception as e:
-            logger.exception(f"Inventory AI decision failed: {e}")
+            #logger.exception(f"Inventory AI decision failed: {e}")
             return {"recommended_quantity": item.get('quantity', 1), "strategy": "standard"}
     
     def parse_inventory_decision(self, ai_response, item):

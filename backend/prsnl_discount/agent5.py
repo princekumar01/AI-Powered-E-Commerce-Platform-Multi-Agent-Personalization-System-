@@ -144,14 +144,14 @@ def main():
 	agent = PromotionsAgent()
 	try:
 		result = agent.apply_promotions(user_id=1, cart_items=cart)
-		print("\n=== PROMOTIONS SUMMARY ===")
-		print(f"Subtotal: ₹{result.subtotal:.2f}")
+		#print("\n=== PROMOTIONS SUMMARY ===")
+		#print(f"Subtotal: ₹{result.subtotal:.2f}")
 		for promo in result.applied:
 			name = promo.get("name")
 			amount = promo.get("amount", 0.0)
-			print(f"- {name}: -₹{amount:.2f}")
-		print(f"Discount Total: -₹{result.discount_total:.2f}")
-		print(f"Final Total: ₹{result.final_total:.2f}")
+			#print(f"- {name}: -₹{amount:.2f}")
+		#print(f"Discount Total: -₹{result.discount_total:.2f}")
+		#print(f"Final Total: ₹{result.final_total:.2f}")
 	finally:
 		agent.close()
 

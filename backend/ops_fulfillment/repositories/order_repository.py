@@ -263,7 +263,7 @@ class OrderRepository:
         
         # Get actual customer reason from return_requests table
         cur.execute("""
-            SELECT reason FROM ecommerce.return_requests 
+            SELECT reason FROM ecommerce.return_requests  
             WHERE order_id = %s ORDER BY created_at DESC LIMIT 1
         """, (order_id,))
         reason_row = cur.fetchone()

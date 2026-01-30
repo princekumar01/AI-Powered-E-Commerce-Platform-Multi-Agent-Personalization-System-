@@ -36,28 +36,28 @@ class ProductCatalogAgent:
     """
     
     def __init__(self):
-        print("\n" + "="*60)
-        print("INITIALIZING PRODUCT CATALOG AGENT")
-        print("="*60)
+        # print("\n" + "="*60)
+        # print("INITIALIZING PRODUCT CATALOG AGENT")
+        # print("="*60)
         
-        # Initialize database session and repositories
-        print("\nConnecting to PostgreSQL database...")
+        # # Initialize database session and repositories
+        # print("\nConnecting to PostgreSQL database...")
         self.db = get_db_session()
         self.product_repo = ProductRepository(self.db)
         self.interaction_repo = InteractionRepository(self.db)
         self.search_history_repo = SearchHistoryRepository(self.db)
         
         # Load products from database
-        print("\nLoading products from database...")
+        #print("\nLoading products from database...")
         products = self.product_repo.get_all()
         if not products:
-            print("WARNING: No products found in database. Please run migrations and seed data.")
+            #print("WARNING: No products found in database. Please run migrations and seed data.")
             self.products_df = pd.DataFrame()
             self.categories = set()
             self.tag_set = set()
             self.brands = set()
         else:
-            print(f"Loaded {len(products)} products")
+            #print(f"Loaded {len(products)} products")
             # Convert to DataFrame for compatibility with existing code
             self.products_df = pd.DataFrame([self.product_repo.to_dict(p) for p in products])
             
@@ -76,32 +76,32 @@ class ProductCatalogAgent:
             self.brands = set(self.products_df['brand'].dropna().str.lower().unique())
         
         # Initialize embedding model
-        print("\nLoading embedding model (Sentence Transformers)...")
+        #print("\nLoading embedding model (Sentence Transformers)...")
         self.embedding_model = SentenceTransformer('paraphrase-MiniLM-L6-v2')
-        print("Embedding model ready")
+        #print("Embedding model ready")
         
         # Build vector index
-        print("\nBuilding FAISS vector index...")
+        #print("\nBuilding FAISS vector index...")
         self._build_vector_index()
-        print("Vector index created")
+        #print("Vector index created")
         
         # Initialize Ollama LLM (local, free)
-        print("\nConnecting to Ollama LLM (local server)...")
+        #print("\nConnecting to Ollama LLM (local server)...")
         self.llm = Ollama(
             model="llama3.2",
             base_url="http://localhost:11434",
             temperature=0.1
         )
-        print("LLM connected")
+        #print("LLM connected")
         
         # Create agent with tools
-        print("\nSetting up agent tools...")
+        #print("\nSetting up agent tools...")
         self.agent = self._create_agent()
-        print("Agent ready with tools")
+        #print("Agent ready with tools")
         
-        print("\n" + "="*60)
-        print("PRODUCT CATALOG AGENT INITIALIZED SUCCESSFULLY")
-        print("="*60 + "\n")
+        #print("\n" + "="*60)
+        #print("PRODUCT CATALOG AGENT INITIALIZED SUCCESSFULLY")
+        #print("="*60 + "\n")
     
     def _build_vector_index(self):
         """Build FAISS vector index from product descriptions"""
@@ -161,7 +161,7 @@ class ProductCatalogAgent:
         try:
             # Log search query to search history
             self.search_history_repo.record_search(user_id, query, actor="product_search")
-            print(f"✅ Logged search for user {user_id}: '{query}'")
+            #print(f"✅ Logged search for user {user_id}: '{query}'")
             
             # Log 'view' interaction for each result (user viewed search results)
             for result in results[:3]:  # Log top 3 results
@@ -174,15 +174,16 @@ class ProductCatalogAgent:
                         actor="product_search"
                     )
         except Exception as e:
-            print(f"⚠️  Warning: Could not log search interaction: {str(e)}")
+            pass
+            #print(f"⚠️  Warning: Could not log search interaction: {str(e)}")
 
     def _semantic_search(self, query: str, top_k: int = 5, min_score: float = 0.5, user_id: Optional[int] = None) -> List[Dict[str, Any]]:
         """Tool 1: Semantic search in product catalog"""
-        print(f"\n[TOOL] Semantic Search: '{query}'")
+        #print(f"\n[TOOL] Semantic Search: '{query}'")
 
         # If the query is a category name, route to category filter to return all items
         if isinstance(query, str) and query.strip().lower() in getattr(self, 'categories', set()):
-            print("Query looks like a category; routing to filter_by_category for full results")
+          # print("Query looks like a category; routing to filter_by_category for full results")
             return self._filter_by_category(query.strip())
 
         # Expand intent to boost retrieval on vague queries (rule-based + LLM)
@@ -259,11 +260,11 @@ class ProductCatalogAgent:
                 return []
             results.append(self._row_to_dict(product, score))
 
-        print(f"Found {len(results)} products")
-        if results:
-            print("\nResults:")
-            for i, prod in enumerate(results, 1):
-                print(f"\n{i}. {json.dumps(prod, indent=2)}")
+        #print(f"Found {len(results)} products")
+        #if results:
+           # print("\nResults:")
+            #for i, prod in enumerate(results, 1):
+            #    print(f"\n{i}. {json.dumps(prod, indent=2)}")
         
         # Log search interaction if user context available
         self._log_search_and_interactions(user_id, query, results)
@@ -273,7 +274,7 @@ class ProductCatalogAgent:
     def _filter_by_category(self, category: str, user_id: Optional[int] = None) -> List[Dict[str, Any]]:
         """Tool 2: Filter products by category"""
         category = category.strip()
-        print(f"\n[TOOL] Filter by Category: '{category}'")
+        #print(f"\n[TOOL] Filter by Category: '{category}'")
 
         filtered = self.products_df[
             self.products_df['category'].str.lower() == category.lower()
@@ -281,24 +282,25 @@ class ProductCatalogAgent:
 
         # Return all products in the category (no artificial limit)
         results = [self._row_to_dict(row) for _, row in filtered.iterrows()]
-        print(f"Found {len(results)} products in category")
-        if results:
-            print("\nResults:")
-            for i, prod in enumerate(results, 1):
-                print(f"\n{i}. {json.dumps(prod, indent=2)}")
+        #print(f"Found {len(results)} products in category")
+        #if results:
+            #print("\nResults:")
+            #for i, prod in enumerate(results, 1):
+                #print(f"\n{i}. {json.dumps(prod, indent=2)}")
         
         # Log interaction if user context available
         if user_id:
             try:
                 self.search_history_repo.record_search(user_id, f"category:{category}", actor="category_filter")
             except Exception as e:
-                print(f"⚠️  Warning: Could not log category filter: {str(e)}")
+                pass
+            #    print(f"⚠️  Warning: Could not log category filter: {str(e)}")
         
         return results
 
     def _filter_by_price(self, min_price: float, max_price: float, user_id: Optional[int] = None) -> List[Dict[str, Any]]:
         """Tool 3: Filter products by price range"""
-        print(f"\n[TOOL] Filter by Price: {min_price} - {max_price}")
+        #print(f"\n[TOOL] Filter by Price: {min_price} - {max_price}")
 
         filtered = self.products_df[
             (self.products_df['price'] >= min_price) & 
@@ -306,48 +308,50 @@ class ProductCatalogAgent:
         ]
 
         results = [self._row_to_dict(row) for _, row in filtered.head(10).iterrows()]
-        print(f"Found {len(results)} products in price range")
-        if results:
-            print("\nResults:")
-            for i, prod in enumerate(results, 1):
-                print(f"\n{i}. {json.dumps(prod, indent=2)}")
+        #print(f"Found {len(results)} products in price range")
+        #if results:
+            #print("\nResults:")
+            #for i, prod in enumerate(results, 1):
+                #print(f"\n{i}. {json.dumps(prod, indent=2)}")
         
         # Log interaction if user context available
         if user_id:
             try:
                 self.search_history_repo.record_search(user_id, f"price:{min_price}-{max_price}", actor="price_filter")
             except Exception as e:
-                print(f"⚠️  Warning: Could not log price filter: {str(e)}")
+                pass
+                #print(f"⚠️  Warning: Could not log price filter: {str(e)}")
         
         return results
 
     def _filter_by_brand(self, brand: str, user_id: Optional[int] = None) -> List[Dict[str, Any]]:
         """Tool: Filter products by brand"""
-        print(f"\n[TOOL] Filter by Brand: '{brand}'")
+        #print(f"\n[TOOL] Filter by Brand: '{brand}'")
         brand_l = (brand or "").strip().lower()
         filtered = self.products_df[
             self.products_df['brand'].str.lower() == brand_l
         ]
         results = [self._row_to_dict(row) for _, row in filtered.iterrows()]
-        print(f"Found {len(results)} products for brand")
-        if results:
-            print("\nResults:")
-            for i, prod in enumerate(results, 1):
-                print(f"\n{i}. {json.dumps(prod, indent=2)}")
+        #print(f"Found {len(results)} products for brand")
+        #if results:
+            #print("\nResults:")
+            #for i, prod in enumerate(results, 1):
+                #print(f"\n{i}. {json.dumps(prod, indent=2)}")
         
         # Log interaction if user context available
         if user_id:
             try:
                 self.search_history_repo.record_search(user_id, f"brand:{brand}", actor="brand_filter")
             except Exception as e:
-                print(f"⚠️  Warning: Could not log brand filter: {str(e)}")
-        
+                pass
+                #print(f"⚠️  Warning: Could not log brand filter: {str(e)}")
+
         return results
 
     def _filter_by_tag(self, tag: str, user_id: Optional[int] = None) -> List[Dict[str, Any]]:
         """Tool: Filter products by tag"""
         tag = tag.strip()
-        print(f"\n[TOOL] Filter by Tag: '{tag}'")
+        #print(f"\n[TOOL] Filter by Tag: '{tag}'")
         tag_l = tag.lower()
         results: List[Dict[str, Any]] = []
         for _, row in self.products_df.iterrows():
@@ -356,19 +360,20 @@ class ProductCatalogAgent:
                 tags = [t.strip().lower() for t in row["tags"].split("|") if t]
             if tag_l in tags:
                 results.append(self._row_to_dict(row))
-        print(f"Found {len(results)} products with tag")
-        if results:
-            print("\nResults:")
-            for i, prod in enumerate(results, 1):
-                print(f"\n{i}. {json.dumps(prod, indent=2)}")
+        #print(f"Found {len(results)} products with tag")
+        #if results:
+        #    print("\nResults:")
+        #    for i, prod in enumerate(results, 1):
+        #        print(f"\n{i}. {json.dumps(prod, indent=2)}")
         
         # Log interaction if user context available
         if user_id:
             try:
                 self.search_history_repo.record_search(user_id, f"tag:{tag}", actor="tag_filter")
             except Exception as e:
-                print(f"⚠️  Warning: Could not log tag filter: {str(e)}")
-        
+                pass
+                #print(f"⚠️  Warning: Could not log tag filter: {str(e)}")
+
         return results
 
     def _intent_expand(self, query: str) -> Dict[str, Any]:
@@ -436,7 +441,7 @@ class ProductCatalogAgent:
         """Use LLM to extract structured intent: categories, tags, brands, price_range.
         Returns a dict; fields may be empty lists/None on failure.
         """
-        print("\n[TOOL] Intent Extract (LLM)")
+        #print("\n[TOOL] Intent Extract (LLM)")
         schema_hint = (
             "Extract the user's shopping intent into JSON with keys: "
             "categories (array of strings), tags (array of strings), brands (array of strings), "
@@ -483,11 +488,11 @@ class ProductCatalogAgent:
         {category: string, tags: [string], brand: string, min_price: number, max_price: number}
         Returns matching products.
         """
-        print("\n[TOOL] Multi Filter")
+        #print("\n[TOOL] Multi Filter")
         try:
             crit = json.loads(criteria_json)
         except Exception:
-            print("Invalid JSON criteria; returning empty list")
+            #print("Invalid JSON criteria; returning empty list")
             return []
         df = self.products_df.copy()
         # Category
@@ -518,11 +523,11 @@ class ProductCatalogAgent:
                     rows.append(row)
             df = pd.DataFrame(rows)
         results = [self._row_to_dict(row) for _, row in df.iterrows()]
-        print(f"Found {len(results)} products for criteria")
-        if results:
-            print("\nResults:")
-            for i, prod in enumerate(results, 1):
-                print(f"\n{i}. {json.dumps(prod, indent=2)}")
+        #print(f"Found {len(results)} products for criteria")
+        # if results:
+        #     print("\nResults:")
+        #     for i, prod in enumerate(results, 1):
+        #         print(f"\n{i}. {json.dumps(prod, indent=2)}")
         
         # Log interaction if user context available
         if user_id:
@@ -530,14 +535,15 @@ class ProductCatalogAgent:
                 criteria_str = json.dumps(crit, default=str)
                 self.search_history_repo.record_search(user_id, f"multi_filter:{criteria_str}", actor="multi_filter")
             except Exception as e:
-                print(f"⚠️  Warning: Could not log multi filter: {str(e)}")
+                pass    
+                #print(f"⚠️  Warning: Could not log multi filter: {str(e)}")
         
         return results
 
     def _get_product_details(self, sku: str) -> Dict[str, Any] | str:
         """Tool 4: Get detailed information about a product"""
         sku_norm = (sku or "").strip()
-        print(f"\n[TOOL] Get Product Details: SKU {sku_norm}")
+        #print(f"\n[TOOL] Get Product Details: SKU {sku_norm}")
 
         # Compare using string representation to support numeric and alphanumeric SKUs
         df = self.products_df
@@ -547,20 +553,20 @@ class ProductCatalogAgent:
             return f"Product {sku_norm} not found"
 
         result = self._row_to_dict(product.iloc[0])
-        print(f"Retrieved details for {result['name']}")
-        print(f"\n{json.dumps(result, indent=2)}")
+        #print(f"Retrieved details for {result['name']}")
+        #print(f"\n{json.dumps(result, indent=2)}")
         return result
 
     def _list_all_products(self, limit: int = 10) -> List[Dict[str, Any]]:
         """Tool 5: List all products with limit"""
-        print(f"\n[TOOL] List All Products (limit: {limit})")
+        #print(f"\n[TOOL] List All Products (limit: {limit})")
 
         results = [self._row_to_dict(row) for _, row in self.products_df.head(limit).iterrows()]
-        print(f"Listing {len(results)} products")
-        if results:
-            print("\nResults:")
-            for i, prod in enumerate(results, 1):
-                print(f"\n{i}. {json.dumps(prod, indent=2)}")
+        #print(f"Listing {len(results)} products")
+        # if results:
+        #     #print("\nResults:")
+        #     for i, prod in enumerate(results, 1):
+        #         print(f"\n{i}. {json.dumps(prod, indent=2)}")
         return results
     
     def _create_agent(self):
@@ -732,25 +738,25 @@ Question: {input}
         """
         Main entry point: Process user query and return response
         """
-        print("\n" + "="*60)
-        print(f"USER QUERY: {user_query}")
-        print("="*60)
+        # print("\n" + "="*60)
+        # print(f"USER QUERY: {user_query}")
+        # print("="*60)
         
         try:
             # Run agent
             response = self.agent.invoke({"input": user_query})
             
-            print("\n" + "="*60)
-            print("AGENT RESPONSE:")
-            print("="*60)
-            print(response['output'])
-            print("="*60 + "\n")
+            # print("\n" + "="*60)
+            # print("AGENT RESPONSE:")
+            # print("="*60)
+            # print(response['output'])
+            # print("="*60 + "\n")
             
             return response['output']
             
         except Exception as e:
             error_msg = f"Error: {str(e)}"
-            print(error_msg)
+            #print(error_msg)
             return error_msg
 
 
@@ -758,9 +764,9 @@ def main():
     """
     Simple terminal test for Product Catalog Agent
     """
-    print("\n" + "="*20)
-    print("E-COMMERCE PRODUCT CATALOG AGENT - TERMINAL TEST")
-    print("="*20 + "\n")
+    # print("\n" + "="*20)
+    # print("E-COMMERCE PRODUCT CATALOG AGENT - TERMINAL TEST")
+    # print("="*20 + "\n")
     
     # Initialize agent
     agent = ProductCatalogAgent()
@@ -773,21 +779,21 @@ def main():
         "Tell me about product P001"
     ]
     
-    print("\nRunning test queries...\n")
+    #print("\nRunning test queries...\n")
     
     for i, query in enumerate(test_queries, 1):
-        print(f"\n{'='*60}")
-        print(f"TEST {i}/{len(test_queries)}")
-        print(f"{'='*60}")
+        # print(f"\n{'='*60}")
+        # print(f"TEST {i}/{len(test_queries)}")
+        # print(f"{'='*60}")
         
         agent.query(query)
         
         if i < len(test_queries):
             input("\n  Press Enter to continue to next test...")
     
-    print("\n" + "="*60)
-    print("ALL TESTS COMPLETED")
-    print("="*60 + "\n")
+    # print("\n" + "="*60)
+    # print("ALL TESTS COMPLETED")
+    # print("="*60 + "\n")
 
 
 if __name__ == "__main__":

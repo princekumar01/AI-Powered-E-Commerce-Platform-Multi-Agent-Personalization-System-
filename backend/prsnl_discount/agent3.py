@@ -168,14 +168,14 @@ def main():
     orchestrator = DiscountOrchestrator()
     try:
         # Step 1: Show available discounts
-        print("\n=== AVAILABLE DISCOUNTS ===")
+        #print("\n=== AVAILABLE DISCOUNTS ===")
         available = orchestrator.list_available_discounts(user_id=1, cart_items=cart, payment_method_type="card")
         
-        for disc_type, discounts in available.items():
-            if discounts:
-                print(f"\n{disc_type.upper()} Discounts (choose ONE):")
-                for disc in discounts:
-                    print(f"  ID: {disc.get('id')} - {disc.get('description')}")
+        #for disc_type, discounts in available.items():
+            # if discounts:
+            #     #print(f"\n{disc_type.upper()} Discounts (choose ONE):")
+            #     for disc in discounts:
+            #         print(f"  ID: {disc.get('id')} - {disc.get('description')}")
         
         # Step 2: Apply with user selection (example: selecting first of each type)
         selected = {}
@@ -186,22 +186,22 @@ def main():
         if available["loyalty"]:
             selected["loyalty"] = True
         
-        print(f"\n=== APPLYING SELECTED DISCOUNTS ===")
-        print(f"Selected: {selected}")
+        #print(f"\n=== APPLYING SELECTED DISCOUNTS ===")
+        #print(f"Selected: {selected}")
         
         quote = orchestrator.get_best_quote(user_id=1, cart_items=cart, payment_method_type="card", selected_discounts=selected)
-        print("\n=== FINAL DISCOUNT SUMMARY ===")
-        print(f"Subtotal: ₹{quote.subtotal:.2f}")
+        # print("\n=== FINAL DISCOUNT SUMMARY ===")
+        # print(f"Subtotal: ₹{quote.subtotal:.2f}")
         for line in quote.applied:
             name = line.get("name") or line.get("source")
             amt = line.get("amount", 0.0)
-            print(f"- {name}: -₹{amt:.2f}")
-        if quote.notes:
-            print("Notes:")
-            for n in quote.notes:
-                print(f"  - {n}")
-        print(f"Total Discount: -₹{quote.discount_total:.2f}")
-        print(f"Final Total: ₹{quote.final_total:.2f}")
+            #print(f"- {name}: -₹{amt:.2f}")
+        # if quote.notes:
+        #     #print("Notes:")
+        #     for n in quote.notes:
+        #         print(f"  - {n}")
+        # print(f"Total Discount: -₹{quote.discount_total:.2f}")
+        # print(f"Final Total: ₹{quote.final_total:.2f}")
     finally:
         orchestrator.close()
 

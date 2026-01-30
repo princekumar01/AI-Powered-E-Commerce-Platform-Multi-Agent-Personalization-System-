@@ -9,14 +9,14 @@ class LLMClient:
     def __init__(self, max_retries: int = 3, backoff: float = 0.5):
         self.max_retries = max_retries
         self.backoff = backoff
-        self.logger = logging.getLogger("backend.llm")
+        #self.logger = logging.getLogger("backend.llm")
         self.api_key = LLM_API_KEY
         self.base_url = "https://generativelanguage.googleapis.com/v1beta/models"
 
     def ask(self, system_prompt, user_prompt):
         """Enhanced demo mode with intelligent AI-like responses"""
-        self.logger.info(f"🤖 AI DEMO - System: {system_prompt}")
-        self.logger.info(f"🤖 AI DEMO - User: {user_prompt}")
+        #self.logger.info(f"🤖 AI DEMO - System: {system_prompt}")
+        #self.logger.info(f"🤖 AI DEMO - User: {user_prompt}")
         
         # Handle warehouse recommendation requests
         if "ANALYZE WAREHOUSE SELECTION" in user_prompt:
@@ -52,5 +52,5 @@ class LLMClient:
         else:
             response = "AI analysis completed successfully with optimal decision parameters."
             
-        self.logger.info(f"🤖 AI DEMO RESPONSE: {response}")
+        #self.logger.info(f"🤖 AI DEMO RESPONSE: {response}")
         return response

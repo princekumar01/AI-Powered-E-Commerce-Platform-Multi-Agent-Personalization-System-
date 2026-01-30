@@ -39,52 +39,52 @@ class PersonalizationAgent:
     """
 
     def __init__(self):
-        print("\n" + "="*60)
-        print("INITIALIZING PERSONALIZATION AGENT")
-        print("="*60)
+        # print("\n" + "="*60)
+        # print("INITIALIZING PERSONALIZATION AGENT")
+        # print("="*60)
 
         # Setup logging
         self._setup_logging()
 
         # Initialize database session
         self.db = get_db_session()
-        print("Database connection established")
+        #print("Database connection established")
 
         # Load products for content-based recommendations
         self._load_products()
-        print(f"Loaded {len(self.products_df)} products")
+        #print(f"Loaded {len(self.products_df)} products")
 
         # Initialize independent embedding model
-        print("\nLoading independent embedding model...")
+        #print("\nLoading independent embedding model...")
         self.embedding_model = SentenceTransformer('paraphrase-MiniLM-L6-v2')
-        print("Independent embedding model ready")
+        #print("Independent embedding model ready")
 
         # Build independent FAISS index for content-based filtering
-        print("\nBuilding independent FAISS vector index...")
+        #print("\nBuilding independent FAISS vector index...")
         self._build_product_index()
-        print("Independent vector index created")
+        #print("Independent vector index created")
 
         # Load user interaction data
         self._load_user_data()
-        print(f"Loaded data for {len(self.user_ids)} users")
+        #print(f"Loaded data for {len(self.user_ids)} users")
 
         # Initialize Ollama LLM
-        print("\nConnecting to Ollama LLM...")
+        #print("\nConnecting to Ollama LLM...")
         self.llm = Ollama(
             model="llama3.2",
             base_url="http://localhost:11434",
             temperature=0.1
         )
-        print("LLM connected")
+        #print("LLM connected")
 
         # Create agent with tools
-        print("\nSetting up agent tools...")
+        #print("\nSetting up agent tools...")
         self.agent = self._create_agent()
-        print("Agent ready with 5 tools")
+        #print("Agent ready with 5 tools")
 
-        print("\n" + "="*60)
-        print("PERSONALIZATION AGENT INITIALIZED SUCCESSFULLY")
-        print("="*60 + "\n")
+        # print("\n" + "="*60)
+        # print("PERSONALIZATION AGENT INITIALIZED SUCCESSFULLY")
+        # print("="*60 + "\n")
         # In-memory user profile embeddings for fast lookup
         self.user_profile_embeddings: Dict[int, np.ndarray] = {}
 
@@ -192,7 +192,7 @@ class PersonalizationAgent:
             return f"Successfully tracked {interaction_type} for user {user_id} on product {product_id}"
 
         except Exception as e:
-            self.logger.error(f"Error tracking interaction: {str(e)}")
+            #self.logger.error(f"Error tracking interaction: {str(e)}")
             return f"Error tracking interaction: {str(e)}"
 
     def _update_interaction_matrix(self, user_id: int, product_id: str):
@@ -206,7 +206,7 @@ class PersonalizationAgent:
 
     def _get_user_history(self, user_id: int) -> List[str]:
         """Tool 2: Get user interaction history"""
-        self.logger.info(f"Retrieving history for user {user_id}")
+        #self.logger.info(f"Retrieving history for user {user_id}")
 
         try:
             interactions = self.db.query(UserInteraction).filter(
@@ -219,7 +219,7 @@ class PersonalizationAgent:
                 if product:
                     history.append(f"{interaction.interaction_type}: {product.name}")
 
-            self.logger.info(f"Retrieved {len(history)} interactions")
+           # self.logger.info(f"Retrieved {len(history)} interactions")
             return history
 
         except Exception as e:
@@ -228,27 +228,27 @@ class PersonalizationAgent:
 
     def _get_collaborative_recommendations(self, user_id: int, top_k: int = 5) -> List[Dict[str, Any]]:
         """Tool 3: Collaborative filtering recommendations"""
-        self.logger.info(f"Generating collaborative recommendations for user {user_id}")
+        #self.logger.info(f"Generating collaborative recommendations for user {user_id}")
 
         try:
             if user_id not in self.user_ids:
-                self.logger.warning(f"User {user_id} not found in user_ids list")
+                #self.logger.warning(f"User {user_id} not found in user_ids list")
                 # Try to add user dynamically
                 user = self.db.query(User).filter(User.user_id == user_id).first()
                 if user:
-                    self.logger.info(f"Found user {user_id} in database, adding to user_ids")
+                    #self.logger.info(f"Found user {user_id} in database, adding to user_ids")
                     self.user_ids.append(user_id)
                     # Rebuild interaction matrix to include new user
                     self._build_interaction_matrix()
                 else:
-                    self.logger.warning(f"User {user_id} not found in database")
+                   # self.logger.warning(f"User {user_id} not found in database")
                     return self._get_popular_items(top_k)
 
             user_idx = self.user_ids.index(user_id)
             user_vector = self.interaction_matrix[user_idx]
 
             if np.sum(user_vector) == 0:
-                self.logger.info("No user interactions found, returning popular items")
+                #self.logger.info("No user interactions found, returning popular items")
                 return self._get_popular_items(top_k)
 
             # Calculate similarity with other users
@@ -270,23 +270,23 @@ class PersonalizationAgent:
                     product = self.products_df.iloc[item_idx]
                     recommendations.append(self._product_to_dict(product))
 
-            self.logger.info(f"Generated {len(recommendations)} collaborative recommendations")
+            #self.logger.info(f"Generated {len(recommendations)} collaborative recommendations")
             return recommendations[:top_k]
 
         except Exception as e:
-            self.logger.error(f"Error in collaborative recommendations: {str(e)}")
+            #self.logger.error(f"Error in collaborative recommendations: {str(e)}")
             return []
 
     def _get_content_based_recommendations(self, user_id: int, top_k: int = 5) -> List[Dict[str, Any]]:
         """Tool 4: Content-based filtering recommendations"""
-        self.logger.info(f"Generating content-based recommendations for user {user_id}")
+        #self.logger.info(f"Generating content-based recommendations for user {user_id}")
 
         try:
             # Get user's liked products
             user_liked_products = self._get_user_liked_products(user_id)
 
             if not user_liked_products:
-                self.logger.info("No liked products found, returning popular items")
+                #self.logger.info("No liked products found, returning popular items")
                 return self._get_popular_items(top_k)
 
             # Get embeddings for liked products
@@ -311,11 +311,11 @@ class PersonalizationAgent:
                     if len(recommendations) >= top_k:
                         break
 
-            self.logger.info(f"Generated {len(recommendations)} content-based recommendations")
+            #self.logger.info(f"Generated {len(recommendations)} content-based recommendations")
             return recommendations
 
         except Exception as e:
-            self.logger.error(f"Error in content-based recommendations: {str(e)}")
+            #self.logger.error(f"Error in content-based recommendations: {str(e)}")
             return []
 
     def get_realtime_suggestions_from_queries(self, queries: List[str], top_k: int = 5) -> List[Dict[str, Any]]:
@@ -334,7 +334,7 @@ class PersonalizationAgent:
                     break
             return results
         except Exception as e:
-            self.logger.error(f"Error generating real-time suggestions: {str(e)}")
+            #self.logger.error(f"Error generating real-time suggestions: {str(e)}")
             return []
 
     def update_user_profile_embedding(self, user_id: int) -> None:
@@ -352,28 +352,29 @@ class PersonalizationAgent:
             emb = self.embedding_model.encode([text])
             self.user_profile_embeddings[user_id] = emb[0]
         except Exception as e:
-            self.logger.error(f"Error updating user profile embedding: {str(e)}")
+            pass
+            #self.logger.error(f"Error updating user profile embedding: {str(e)}")
 
     def _get_hybrid_recommendations(self, user_id: int, top_k: int = 5) -> List[Dict[str, Any]]:
         """Tool 5: Comprehensive hybrid recommendations using ALL user data sources"""
-        self.logger.info(f"Generating comprehensive hybrid recommendations for user {user_id}")
+        #self.logger.info(f"Generating comprehensive hybrid recommendations for user {user_id}")
 
         try:
             # 1. Collaborative filtering (based on similar users' interactions)
             collab_recs = self._get_collaborative_recommendations(user_id, top_k * 2)
-            self.logger.info(f"Collaborative: {len(collab_recs)} recommendations")
+            #self.logger.info(f"Collaborative: {len(collab_recs)} recommendations")
 
             # 2. Content-based filtering (based on user's liked products)
             content_recs = self._get_content_based_recommendations(user_id, top_k * 2)
-            self.logger.info(f"Content-based: {len(content_recs)} recommendations")
+            #self.logger.info(f"Content-based: {len(content_recs)} recommendations")
 
             # 3. Search history based recommendations
             search_recs = self._get_search_based_recommendations(user_id, top_k)
-            self.logger.info(f"Search-based: {len(search_recs)} recommendations")
+            #self.logger.info(f"Search-based: {len(search_recs)} recommendations")
 
             # 4. Purchase history based recommendations (similar to purchased items)
             purchase_recs = self._get_purchase_based_recommendations(user_id, top_k)
-            self.logger.info(f"Purchase-based: {len(purchase_recs)} recommendations")
+            #self.logger.info(f"Purchase-based: {len(purchase_recs)} recommendations")
 
             # Combine all recommendations with weighted scoring
             all_recs_with_scores = []
@@ -423,16 +424,16 @@ class PersonalizationAgent:
                     if len(unique_recs) >= top_k:
                         break
 
-            self.logger.info(f"Generated {len(unique_recs)} comprehensive hybrid recommendations")
+            #self.logger.info(f"Generated {len(unique_recs)} comprehensive hybrid recommendations")
             return unique_recs
 
         except Exception as e:
-            self.logger.error(f"Error in hybrid recommendations: {str(e)}")
+            #self.logger.error(f"Error in hybrid recommendations: {str(e)}")
             return []
 
     def _get_search_based_recommendations(self, user_id: int, top_k: int = 5) -> List[Dict[str, Any]]:
         """Generate recommendations based on user's search history"""
-        self.logger.info(f"Generating search-based recommendations for user {user_id}")
+        #self.logger.info(f"Generating search-based recommendations for user {user_id}")
         
         try:
             # Get user's search history from database
@@ -441,7 +442,7 @@ class PersonalizationAgent:
             ).order_by(desc(UserSearchHistory.search_count)).limit(10).all()
             
             if not search_history:
-                self.logger.info("No search history found")
+                #self.logger.info("No search history found")
                 return []
             
             # Combine search queries weighted by search count
@@ -468,16 +469,16 @@ class PersonalizationAgent:
                     if len(recommendations) >= top_k:
                         break
             
-            self.logger.info(f"Generated {len(recommendations)} search-based recommendations")
+            #self.logger.info(f"Generated {len(recommendations)} search-based recommendations")
             return recommendations
             
         except Exception as e:
-            self.logger.error(f"Error in search-based recommendations: {str(e)}")
+            #self.logger.error(f"Error in search-based recommendations: {str(e)}")
             return []
 
     def _get_purchase_based_recommendations(self, user_id: int, top_k: int = 5) -> List[Dict[str, Any]]:
         """Generate recommendations based on user's purchase history (similar products)"""
-        self.logger.info(f"Generating purchase-based recommendations for user {user_id}")
+        #self.logger.info(f"Generating purchase-based recommendations for user {user_id}")
         
         try:
             # Get user's purchase history
@@ -520,11 +521,11 @@ class PersonalizationAgent:
                         if len(recommendations) >= top_k:
                             break
             
-            self.logger.info(f"Generated {len(recommendations)} purchase-based recommendations")
+            #self.logger.info(f"Generated {len(recommendations)} purchase-based recommendations")
             return recommendations
             
         except Exception as e:
-            self.logger.error(f"Error in purchase-based recommendations: {str(e)}")
+            #self.logger.error(f"Error in purchase-based recommendations: {str(e)}")
             return []
 
     def _get_user_liked_products(self, user_id: int) -> List[str]:
@@ -550,7 +551,7 @@ class PersonalizationAgent:
             return list(set(purchased_skus + highly_interacted))
 
         except Exception as e:
-            self.logger.error(f"Error getting user liked products: {str(e)}")
+            #self.logger.error(f"Error getting user liked products: {str(e)}")
             return []
 
     def _get_popular_items(self, top_k: int = 5) -> List[Dict[str, Any]]:
@@ -577,7 +578,7 @@ class PersonalizationAgent:
             return []
 
         except Exception as e:
-            self.logger.error(f"Error in _get_popular_items: {str(e)}")
+            #self.logger.error(f"Error in _get_popular_items: {str(e)}")
             # Ultimate fallback: return first N products
             if not self.products_df.empty:
                 return [self._product_to_dict(self.products_df.iloc[i])
@@ -691,24 +692,24 @@ Question: {input}
         """
         Main entry point: Process user query and return response
         """
-        print("\n" + "="*60)
-        print(f"USER QUERY: {user_query}")
-        print("="*60)
+        # print("\n" + "="*60)
+        # print(f"USER QUERY: {user_query}")
+        # print("="*60)
 
         try:
             response = self.agent.invoke({"input": user_query})
 
-            print("\n" + "="*60)
-            print("AGENT RESPONSE:")
-            print("="*60)
-            print(response['output'])
-            print("="*60 + "\n")
+            # print("\n" + "="*60)
+            # print("AGENT RESPONSE:")
+            # print("="*60)
+            # print(response['output'])
+            # print("="*60 + "\n")
 
             return response['output']
 
         except Exception as e:
             error_msg = f"❌ Error: {str(e)}"
-            print(error_msg)
+#            print(error_msg)
             return error_msg
 
     def close(self):
@@ -721,9 +722,9 @@ def main():
     """
     Simple terminal test for Personalization Agent
     """
-    print("\n" + "="*20)
-    print("E-COMMERCE PERSONALIZATION AGENT - TERMINAL TEST")
-    print("="*20 + "\n")
+    # print("\n" + "="*20)
+    # print("E-COMMERCE PERSONALIZATION AGENT - TERMINAL TEST")
+    # print("="*20 + "\n")
 
     agent = None
     try:
@@ -738,24 +739,25 @@ def main():
             "Get collaborative recommendations for user 1"
         ]
 
-        print("\nRunning test queries...\n")
+        # print("\nRunning test queries...\n")
 
         for i, query in enumerate(test_queries, 1):
-            print(f"\n{'='*60}")
-            print(f"TEST {i}/{len(test_queries)}")
-            print(f"{'='*60}")
+            # print(f"\n{'='*60}")
+            # print(f"TEST {i}/{len(test_queries)}")
+            # print(f"{'='*60}")
 
             agent.query(query)
 
             if i < len(test_queries):
                 input("\n⏸️  Press Enter to continue to next test...")
 
-            print("\n" + "="*60)
-            print("ALL TESTS COMPLETED")
-            print("="*60 + "\n")
+            # print("\n" + "="*60)
+            # print("ALL TESTS COMPLETED")
+            # print("="*60 + "\n")
 
     except Exception as e:
-        print(f"Error during testing: {str(e)}")
+        pass
+    #    print(f"Error during testing: {str(e)}")
     finally:
         if agent:
             agent.close()

@@ -5,7 +5,7 @@ from ops_fulfillment.repositories.warehouse_repository import WarehouseRepositor
 import logging
 from datetime import datetime
 
-logger = logging.getLogger(__name__)
+#logger = logging.getLogger(__name__)
 
 _graph = build_graph()
 
@@ -15,7 +15,7 @@ def process_order(order_id):
 
     Returns the workflow result or None on error.
     """
-    logger.info(f"🚀 WORKFLOW STARTED: Processing order {order_id}")
+    #logger.info(f"🚀 WORKFLOW STARTED: Processing order {order_id}")
     order_repo = OrderRepository()
     user_repo = UserRepository()
     warehouse_repo = WarehouseRepository()
@@ -24,10 +24,10 @@ def process_order(order_id):
     user = None
 
     try:
-        logger.info("💾 Loading order data...")
+        #logger.info("💾 Loading order data...")
         order = order_repo.get_order(order_id)
     except Exception as e:
-        logger.exception("Failed to load order %s: %s", order_id, e)
+        #logger.exception("Failed to load order %s: %s", order_id, e)
         return None
 
     # Try to extract a user_id from the order (supports both mapping and row tuple)
@@ -40,17 +40,18 @@ def process_order(order_id):
 
     if user_id:
         try:
-            logger.info(f"💾 Loading user {user_id}...")
+            #logger.info(f"💾 Loading user {user_id}...")
             user = user_repo.get_user(user_id)
         except Exception as e:
-            logger.exception("Failed to load user %s: %s", user_id, e)
+            pass
+           # logger.exception("Failed to load user %s: %s", user_id, e)
 
     try:
-        logger.info("💾 Loading warehouses...")
+        #logger.info("💾 Loading warehouses...")
         warehouses = warehouse_repo.get_all()
-        logger.info(f"💾 Found {len(warehouses)} warehouses")
+        #logger.info(f"💾 Found {len(warehouses)} warehouses")
     except Exception as e:
-        logger.exception("Failed to load warehouses: %s", e)
+        #logger.exception("Failed to load warehouses: %s", e)
         warehouses = []
 
     # Create demo order data if needed
@@ -63,7 +64,7 @@ def process_order(order_id):
             "order_date": datetime.now(),
             "status": "processing"
         }
-        logger.info("🎭 Using demo order data with official schema")
+        #logger.info("🎭 Using demo order data with official schema")
     else:
         # Convert tuple from database to dictionary for easier access
         if isinstance(order, tuple):
@@ -83,7 +84,7 @@ def process_order(order_id):
                 "price": order[12],
                 "items": [{"sku": order[10], "product_id": order[10], "quantity": order[11]}]
             }
-            logger.info("💾 Converted database tuple to dictionary format")
+            #logger.info("💾 Converted database tuple to dictionary format")
 
     state = {
         "order_id": order_id,
@@ -92,11 +93,11 @@ def process_order(order_id):
         "warehouses": warehouses,
     }
 
-    logger.info("🔄 LANGGRAPH: Starting agent workflow...")
+    #logger.info("🔄 LANGGRAPH: Starting agent workflow...")
     try:
         result = _graph.invoke(state)
-        logger.info(f"✅ WORKFLOW COMPLETED: {result}")
+        #logger.info(f"✅ WORKFLOW COMPLETED: {result}")
         return result
     except Exception as e:
-        logger.exception("Workflow invocation failed for order %s: %s", order_id, e)
+        #logger.exception("Workflow invocation failed for order %s: %s", order_id, e)
         return None
